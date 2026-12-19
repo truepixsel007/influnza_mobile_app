@@ -1,0 +1,5 @@
+<resources>
+    <!-- Android 12+ fills its system splash with one colour: the average of
+         the Flutter splash screen's background. -->
+    <color name="launch_background">#F8EFFD</color>
+</resources>

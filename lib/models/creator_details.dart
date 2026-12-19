@@ -1,0 +1,157 @@
+import '../core/network/json.dart';
+import 'creator_listing.dart';
+import 'service_offering.dart';
+
+/// A recent Instagram post. The app shows its numbers over a stand-in
+/// picture, as the real thumbnail could give the creator away before payment.
+class PortfolioItem {
+  const PortfolioItem({
+    required this.type,
+    required this.likes,
+    required this.comments,
+    required this.art,
+    this.views,
+    this.postedAt,
+  });
+
+  factory PortfolioItem.fromJson(Json json, CreatorAvatar art) {
+    final kind = json.text(['mediaType', 'media_type', 'type']).toLowerCase();
+    return PortfolioItem(
+      type: kind.contains('video') || kind.contains('reel')
+          ? ServiceType.reel
+          : kind.contains('carousel')
+          ? ServiceType.post
+          : ServiceType.post,
+      likes: json.whole(['likeCount', 'like_count', 'likes']),
+      comments: json.whole(['commentsCount', 'comments_count', 'comments']),
+      views: json.integer(['viewCount', 'views', 'playCount', 'reach']),
+      postedAt: json.date(['timestamp', 'postedAt', 'createdAt']),
+      art: art,
+    );
+  }
+
+  final ServiceType type;
+  final int likes;
+  final int comments;
+  final int? views;
+  final DateTime? postedAt;
+  final CreatorAvatar art;
+
+  String get title => type == ServiceType.reel ? 'Reel' : 'Post';
+}
+
+class CreatorReview {
+  const CreatorReview({
+    required this.brand,
+    required this.rating,
+    required this.text,
+    required this.date,
+  });
+
+  factory CreatorReview.fromJson(Json json) => CreatorReview(
+    brand: json.text([
+      'brandName',
+      'brand.name',
+      'author',
+      'reviewerName',
+      'buyerName',
+    ], 'Brand'),
+    rating: json.whole(['rating', 'stars']).clamp(0, 5),
+    text: json.text(['comment', 'text', 'body']),
+    date: json.date(['createdAt', 'date']) ?? DateTime.now(),
+  );
+
+  final String brand;
+  final int rating;
+  final String text;
+  final DateTime date;
+}
+
+/// Reviews and their rating breakdown, from `/discovery/creators/{id}/reviews`.
+class ReviewPage {
+  const ReviewPage({
+    required this.reviews,
+    required this.average,
+    required this.count,
+    this.breakdown = const {},
+  });
+
+  factory ReviewPage.fromJson(Object? body) {
+    final json = body is Map ? body.cast<String, dynamic>() : const <String, dynamic>{};
+    final summary = json.obj(['summary', 'ratings', 'stats']) ?? json;
+    final breakdownJson = summary.obj(['breakdown', 'distribution', 'counts']);
+    final reviews = listOf(body, ['reviews']).map(CreatorReview.fromJson).toList();
+    return ReviewPage(
+      reviews: reviews,
+      average: summary.decimal(['average', 'averageRating', 'rating']),
+      count: summary.whole(['count', 'total', 'reviewCount'], reviews.length),
+      breakdown: {
+        for (final MapEntry(:key, :value) in (breakdownJson ?? const {}).entries)
+          if (int.tryParse(key) case final stars?) stars: asInt(value) ?? 0,
+      },
+    );
+  }
+
+  static const empty = ReviewPage(reviews: [], average: null, count: 0);
+
+  final List<CreatorReview> reviews;
+  final double? average;
+  final int count;
+
+  /// Number of reviews for each star rating.
+  final Map<int, int> breakdown;
+}
+
+/// A creator's public profile, from `/discovery/creators/{id}`, with their
+/// reviews.
+class CreatorDetails {
+  const CreatorDetails({
+    required this.creator,
+    required this.services,
+    required this.portfolio,
+    required this.reviews,
+    this.joinedAt,
+  });
+
+  factory CreatorDetails.fromJson(Object? body, {ReviewPage reviews = ReviewPage.empty}) {
+    final json = body is Map ? body.cast<String, dynamic>() : const <String, dynamic>{};
+    final profile = {
+      ...json,
+      ...?json.obj(['creator', 'profile']),
+      if (json.obj(['instagram']) case final instagram?) 'instagram': instagram,
+    };
+    final creator = CreatorListing.fromJson(profile);
+    final services = json
+        .objects(['services', 'creator.services'])
+        .map(ServiceOffering.fromJson)
+        .where((s) => s.isActive)
+        .toList()
+      ..sort((a, b) => a.pricePaise.compareTo(b.pricePaise));
+    final posts = json.objects([
+      'recentPosts',
+      'posts',
+      'media',
+      'instagram.recentPosts',
+    ]);
+    const art = CreatorAvatar.values;
+    return CreatorDetails(
+      creator: creator.withServicesFrom(services.firstOrNull?.pricePaise),
+      services: services,
+      portfolio: [
+        for (final (i, post) in posts.take(9).indexed)
+          PortfolioItem.fromJson(
+            post,
+            art[(creator.avatar.index + i) % art.length],
+          ),
+      ],
+      reviews: reviews,
+      joinedAt: profile.date(['createdAt', 'joinedAt', 'listedAt']),
+    );
+  }
+
+  final CreatorListing creator;
+  final List<ServiceOffering> services;
+  final List<PortfolioItem> portfolio;
+  final ReviewPage reviews;
+  final DateTime? joinedAt;
+}

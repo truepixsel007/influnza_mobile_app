@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first frame of the Flutter splash screen, shown by Android 11 and
+     below from the tap on the icon until Flutter draws that same frame.
+
+     launch_logo.png comes from
+     tool/launch_screen/generate_launch_assets_test.dart, which also prints
+     the logo's offset. The logo's centre is 61.5dp above the centre of the
+     safe area; with a 24dp status bar and a 48dp navigation bar that centre
+     is 12dp above the screen's, so the logo sits 73.5dp above it: a bottom
+     inset of twice that. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/splash_background" />
+    <item
+        android:width="310dp"
+        android:height="300dp"
+        android:gravity="center"
+        android:bottom="147dp"
+        android:drawable="@drawable/launch_logo" />
+</layer-list>

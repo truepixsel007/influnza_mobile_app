@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The first frame of the Flutter splash screen (lib/views/splash/splash_screen.dart),
+  shown from the tap on the icon until Flutter draws that same frame.
+
+  The images come from tool/launch_screen/generate_launch_assets_test.dart.
+  Positions copy AppBackground's glows (Align, then Offset, in absolute
+  left/right so right-to-left languages match too) and the logo's centre,
+  61.5pt above the centre of the safe area.
+-->
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23504" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="01J-lp-oVM">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23506"/>
+        <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--View Controller-->
+        <scene sceneID="EHf-IW-A2E">
+            <objects>
+                <viewController id="01J-lp-oVM" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchBackground" translatesAutoresizingMaskIntoConstraints="NO" id="Bkg-Gr-001">
+                                <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                            </imageView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchGlowTopRight" translatesAutoresizingMaskIntoConstraints="NO" id="Glw-TR-001">
+                                <rect key="frame" x="203" y="-150" width="340" height="340"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="340" id="Glw-TR-0w1"/>
+                                    <constraint firstAttribute="height" constant="340" id="Glw-TR-0h1"/>
+                                </constraints>
+                            </imageView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchGlowLeft" translatesAutoresizingMaskIntoConstraints="NO" id="Glw-LF-001">
+                                <rect key="frame" x="-170" y="226" width="320" height="320"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="320" id="Glw-LF-0w1"/>
+                                    <constraint firstAttribute="height" constant="320" id="Glw-LF-0h1"/>
+                                </constraints>
+                            </imageView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchGlowBottomRight" translatesAutoresizingMaskIntoConstraints="NO" id="Glw-BR-001">
+                                <rect key="frame" x="223" y="482" width="340" height="340"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="340" id="Glw-BR-0w1"/>
+                                    <constraint firstAttribute="height" constant="340" id="Glw-BR-0h1"/>
+                                </constraints>
+                            </imageView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchLogo" translatesAutoresizingMaskIntoConstraints="NO" id="Lgo-IM-001">
+                                <rect key="frame" x="41.5" y="233" width="310" height="300"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="310" id="Lgo-IM-0w1"/>
+                                    <constraint firstAttribute="height" constant="300" id="Lgo-IM-0h1"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <viewLayoutGuide key="safeArea" id="Saf-Ar-001"/>
+                        <color key="backgroundColor" red="0.97254901960784312" green="0.93725490196078431" blue="0.99215686274509807" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <!-- The page gradient fills the screen. -->
+                            <constraint firstItem="Bkg-Gr-001" firstAttribute="left" secondItem="Ze5-6b-2t3" secondAttribute="left" id="Bkg-Gr-0c1"/>
+                            <constraint firstItem="Bkg-Gr-001" firstAttribute="right" secondItem="Ze5-6b-2t3" secondAttribute="right" id="Bkg-Gr-0c2"/>
+                            <constraint firstItem="Bkg-Gr-001" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" id="Bkg-Gr-0c3"/>
+                            <constraint firstItem="Bkg-Gr-001" firstAttribute="bottom" secondItem="Ze5-6b-2t3" secondAttribute="bottom" id="Bkg-Gr-0c4"/>
+                            <!-- Align.topRight, then Offset(150, -150): centre at (right - 20, top + 20). -->
+                            <constraint firstItem="Glw-TR-001" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="right" constant="-20" id="Glw-TR-0c1"/>
+                            <constraint firstItem="Glw-TR-001" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="top" constant="20" id="Glw-TR-0c2"/>
+                            <!-- Align.centerLeft, then Offset(-170, -40): centre at (left - 10, middle - 40). -->
+                            <constraint firstItem="Glw-LF-001" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="left" constant="-10" id="Glw-LF-0c1"/>
+                            <constraint firstItem="Glw-LF-001" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" constant="-40" id="Glw-LF-0c2"/>
+                            <!-- Align.bottomRight, then Offset(170, -30): centre at (right, bottom - 200). -->
+                            <constraint firstItem="Glw-BR-001" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="right" id="Glw-BR-0c1"/>
+                            <constraint firstItem="Glw-BR-001" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="bottom" constant="-200" id="Glw-BR-0c2"/>
+                            <!-- SafeArea, Center, then the column above the wordmark and tagline. -->
+                            <constraint firstItem="Lgo-IM-001" firstAttribute="centerX" secondItem="Saf-Ar-001" secondAttribute="centerX" id="Lgo-IM-0c1"/>
+                            <constraint firstItem="Lgo-IM-001" firstAttribute="centerY" secondItem="Saf-Ar-001" secondAttribute="centerY" constant="-61.5" id="Lgo-IM-0c2"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="53" y="375"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="LaunchBackground" width="8" height="512"/>
+        <image name="LaunchGlowBottomRight" width="340" height="340"/>
+        <image name="LaunchGlowLeft" width="320" height="320"/>
+        <image name="LaunchGlowTopRight" width="340" height="340"/>
+        <image name="LaunchLogo" width="310" height="300"/>
+    </resources>
+</document>

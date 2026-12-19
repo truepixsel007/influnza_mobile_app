@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ always shows its own splash first and only allows one
+         colour and a centred, circle-clipped icon. The icon stays empty, so no
+         separate logo appears, and the system fades this colour into
+         Flutter's first frame. A custom exit animation was tried: Android then
+         hands the splash over later, hiding more of the intro animation. -->
+    <style name="LaunchTheme" parent="SystemBars">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/transparent_splash_icon</item>
+    </style>
+</resources>

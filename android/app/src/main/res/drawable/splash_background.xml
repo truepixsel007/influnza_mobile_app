@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AppBackground (lib/widgets/app_background.dart) drawn natively: the page
+     gradient and its three glows, same sizes, colours and offsets.
+
+     Flutter lays AppBackground out in the FlutterView. Below Android 15 that
+     view stops at the navigation bar, so the bottom glow sits 48dp (a
+     three-button bar) higher than the screen's edge would put it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient
+                android:angle="270"
+                android:startColor="#F6EEFF"
+                android:centerColor="#FCF9FF"
+                android:endColor="#FFF5FA" />
+        </shape>
+    </item>
+    <!-- Align.topRight, then Offset(150, -150). -->
+    <item
+        android:width="340dp"
+        android:height="340dp"
+        android:gravity="top|right"
+        android:right="-150dp"
+        android:top="-150dp">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="50%"
+                android:startColor="#668B5CF6"
+                android:endColor="#008B5CF6" />
+        </shape>
+    </item>
+    <!-- Align.centerLeft, then Offset(-170, -40). -->
+    <item
+        android:width="320dp"
+        android:height="320dp"
+        android:gravity="left|center_vertical"
+        android:left="-170dp"
+        android:top="-40dp"
+        android:bottom="40dp">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="50%"
+                android:startColor="#59F9A8D4"
+                android:endColor="#00F9A8D4" />
+        </shape>
+    </item>
+    <!-- Align.bottomRight, then Offset(170, -30), above the navigation bar. -->
+    <item
+        android:width="340dp"
+        android:height="340dp"
+        android:gravity="bottom|right"
+        android:right="-170dp"
+        android:bottom="78dp">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="50%"
+                android:startColor="#4DC4A7FF"
+                android:endColor="#00C4A7FF" />
+        </shape>
+    </item>
+</layer-list>
