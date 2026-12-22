@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'app_colors.dart';
-
 /// Plus Jakarta Sans and the type scale built on it.
 ///
 /// The bundled file is a variable font, so a [FontWeight] alone would draw the
@@ -35,7 +33,7 @@ abstract final class AppTypography {
 
   /// Headings are extra bold and tightly set, body text is medium with open
   /// line spacing, and labels are semi-bold.
-  static final TextTheme textTheme = TextTheme(
+  static TextTheme textTheme(Color ink) => TextTheme(
     displayLarge: _heading(44, -0.8),
     displayMedium: _heading(40, -0.8),
     displaySmall: _heading(36, -0.6),
@@ -51,7 +49,7 @@ abstract final class AppTypography {
     labelLarge: _label(14),
     labelMedium: _label(12),
     labelSmall: _label(11),
-  ).apply(bodyColor: AppColors.ink, displayColor: AppColors.ink);
+  ).apply(bodyColor: ink, displayColor: ink);
 
   static TextStyle _heading(double size, double spacing) => style(
     size: size,

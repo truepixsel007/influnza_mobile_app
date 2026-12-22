@@ -32,8 +32,9 @@ class NotificationsViewModel extends BaseViewModel {
     _error = null;
     notifyListeners();
     try {
-      _items = await _service.list();
-      _unread = _items.where((n) => !n.read).length;
+      final page = await _service.list();
+      _items = page.items;
+      _unread = page.unread;
       _status = LoadStatus.ready;
     } on Object catch (e) {
       _status = LoadStatus.failed;

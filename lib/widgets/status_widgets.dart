@@ -1,22 +1,34 @@
 import 'package:flutter/material.dart';
 
+import '../core/network/api_logger.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_typography.dart';
-import 'app_art.dart';
+import 'glossy_icon.dart';
 import 'gradient_button.dart';
 
 enum PillTone {
-  purple(AppColors.primaryDeep, AppColors.lavender),
-  pink(Color(0xFFB01E63), AppColors.pinkSoft),
-  green(AppColors.success, AppColors.successSoft),
-  amber(AppColors.warning, AppColors.warningSoft),
-  red(AppColors.error, AppColors.errorSoft);
+  purple,
+  pink,
+  green,
+  amber,
+  red;
 
-  const PillTone(this.foreground, this.background);
+  Color foreground(AppPalette colors) => switch (this) {
+    purple => colors.accent,
+    pink => colors.accentPink,
+    green => colors.success,
+    amber => colors.warning,
+    red => colors.error,
+  };
 
-  final Color foreground;
-  final Color background;
+  Color background(AppPalette colors) => switch (this) {
+    purple => colors.lavender,
+    pink => colors.pinkSoft,
+    green => colors.successSoft,
+    amber => colors.warningSoft,
+    red => colors.errorSoft,
+  };
 }
 
 class StatusPill extends StatelessWidget {
@@ -35,14 +47,14 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: tone.background,
+      color: tone.background(context.colors),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 14, color: tone.foreground),
+          Icon(icon, size: 14, color: tone.foreground(context.colors)),
           const SizedBox(width: 4),
         ],
         Flexible(
@@ -50,7 +62,7 @@ class StatusPill extends StatelessWidget {
             label,
             overflow: TextOverflow.ellipsis,
             style: context.text.labelMedium
-                ?.copyWith(color: tone.foreground, fontSize: 11.5)
+                ?.copyWith(color: tone.foreground(context.colors), fontSize: 11.5)
                 .weight(FontWeight.w700),
           ),
         ),
@@ -80,18 +92,18 @@ class NoticeBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: tone.background,
+        color: tone.background(context.colors),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: tone.foreground),
+          Icon(icon, size: 20, color: tone.foreground(context.colors)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: context.text.bodyMedium
-                  ?.copyWith(color: tone.foreground, fontSize: 13)
+                  ?.copyWith(color: tone.foreground(context.colors), fontSize: 13)
                   .weight(FontWeight.w600),
             ),
           ),
@@ -101,76 +113,7 @@ class NoticeBanner extends StatelessWidget {
   );
 }
 
-class EmptyState extends StatelessWidget {
-  const EmptyState({
-    super.key,
-    required this.title,
-    required this.message,
-    required this.asset,
-    this.visibleWidth = 1,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final String title;
-  final String message;
-  final String asset;
-
-  /// Share of the artwork's width to show, from the left. Used to leave out
-  /// the text and button painted into some of the source images.
-  final double visibleWidth;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Column(
-      children: [
-        ClipRect(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            widthFactor: visibleWidth,
-            child: ArtImage(asset, height: 170),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: context.text.titleLarge,
-        ),
-        const SizedBox(height: 6),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 300),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: context.text.bodyMedium.muted,
-          ),
-        ),
-        if (actionLabel != null) ...[
-          const SizedBox(height: 14),
-          GradientButton(
-            label: actionLabel!,
-            onPressed: onAction,
-            compact: true,
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-/// Loading and failure states shared by the Creator and Buyer shells.
-class LoadingView extends StatelessWidget {
-  const LoadingView({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator(semanticsLabel: 'Loading'));
-}
-
+/// Failure state shared by every page that loads.
 class LoadFailedView extends StatelessWidget {
   const LoadFailedView({
     super.key,
@@ -192,7 +135,7 @@ class LoadFailedView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.muted),
+          const GlossyIcon(Icons.cloud_off_rounded, tone: IconTone.pink, size: 64),
           const SizedBox(height: 14),
           Text(
             title,
@@ -203,10 +146,14 @@ class LoadFailedView extends StatelessWidget {
           Text(
             message ?? 'Check your connection and try again.',
             textAlign: TextAlign.center,
-            style: context.text.bodyMedium.muted,
+            style: context.text.bodyMedium.muted(context),
           ),
           const SizedBox(height: 18),
-          GradientButton(label: 'Try again', onPressed: onRetry, compact: true),
+          GradientButton(
+            label: 'Try again',
+            onPressed: ApiLogger.screens.onRetry(onRetry),
+            compact: true,
+          ),
         ],
       ),
     ),

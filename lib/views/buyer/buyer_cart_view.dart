@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_assets.dart';
 import '../../core/navigation/app_navigation.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -12,10 +11,12 @@ import '../../services/payment_gateway.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/cart_view_model.dart';
 import '../../widgets/app_art.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/form_sheet.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/soft_card.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import '../../widgets/success_sheet.dart';
 
@@ -118,19 +119,19 @@ class BuyerCartView extends StatelessWidget {
         EmptyState(
           title: 'Sign in to book creators',
           message: 'Your cart is saved to your account.',
-          asset: AppAssets.creatorLaptop,
+          scene: EmptyScene.cart,
           actionLabel: 'Sign in',
           onAction: onSignIn,
         )
       else if (cart.status == LoadStatus.loading && cart.isEmpty)
-        const Padding(padding: EdgeInsets.all(48), child: LoadingView())
+        const SkeletonCards(count: 2)
       else if (cart.status == LoadStatus.failed && cart.isEmpty)
         LoadFailedView(message: cart.error, onRetry: cart.load)
       else if (cart.isEmpty)
         EmptyState(
           title: 'Your cart is empty',
           message: 'Add services from creators’ profiles to book them together.',
-          asset: AppAssets.creatorLaptop,
+          scene: EmptyScene.cart,
           actionLabel: 'Find creators',
           onAction: onBrowse,
         )
@@ -164,7 +165,7 @@ class BuyerCartView extends StatelessWidget {
                         item.title.isNotEmpty ? item.title : item.category.name,
                         if (item.creator.city.isNotEmpty) item.creator.city,
                       ].join(' · '),
-                      style: context.text.bodySmall.muted,
+                      style: context.text.bodySmall.muted(context),
                     ),
                   ],
                 ),
@@ -183,7 +184,7 @@ class BuyerCartView extends StatelessWidget {
                 IconButton(
                   tooltip: 'Remove ${item.creator.maskedName}',
                   onPressed: () => _remove(context, item),
-                  icon: const Icon(Icons.close_rounded, color: AppColors.muted),
+                  icon: Icon(Icons.close_rounded, color: context.colors.muted),
                 ),
             ],
           ),
@@ -234,7 +235,7 @@ class BuyerCartView extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               'Held until you approve the work. Includes the platform fee.',
-              style: context.text.bodySmall.muted,
+              style: context.text.bodySmall.muted(context),
             ),
           ),
           if (cart.error != null && cart.status == LoadStatus.failed) ...[
@@ -254,7 +255,7 @@ class BuyerCartView extends StatelessWidget {
 
   Widget _row(BuildContext context, String label, String value) => Row(
     children: [
-      Expanded(child: Text(label, style: context.text.bodyMedium.muted)),
+      Expanded(child: Text(label, style: context.text.bodyMedium.muted(context))),
       Text(value, style: context.text.titleMedium),
     ],
   );

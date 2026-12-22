@@ -4,6 +4,7 @@ import '../core/constants/app_assets.dart';
 import '../core/theme/app_theme.dart';
 import 'app_art.dart';
 import 'gradient_button.dart';
+import 'glass_sheet.dart';
 
 /// Confirms that something was sent or published.
 Future<void> showSuccessSheet(
@@ -11,10 +12,8 @@ Future<void> showSuccessSheet(
   required String title,
   required String message,
   String actionLabel = 'Done',
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
+}) => showGlassSheet<void>(
+  context,
   builder: (sheetContext) => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
     child: Column(
@@ -33,7 +32,7 @@ Future<void> showSuccessSheet(
         Text(
           message,
           textAlign: TextAlign.center,
-          style: sheetContext.text.bodyMedium.muted,
+          style: sheetContext.text.bodyMedium.muted(sheetContext),
         ),
         const SizedBox(height: 22),
         GradientButton(

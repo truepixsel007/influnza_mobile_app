@@ -19,8 +19,7 @@ class NavItem {
   final int badge;
 }
 
-/// The app's main action, shown with the bar: a round button beside it on
-/// iOS, a floating action button above it on Android.
+/// The app's main action, shown as a round button beside the bar.
 class NavAction {
   const NavAction({
     required this.label,
@@ -33,28 +32,11 @@ class NavAction {
   final VoidCallback onTap;
 }
 
-/// How the bar sits on the screen.
-enum NavBarLayout {
-  /// A glass capsule floating above the home indicator, with a sliding lens
-  /// behind the selected tab and a round action button beside it. As on iOS.
-  floating,
-
-  /// A glass bar along the bottom edge, running under the gesture bar or
-  /// the system buttons, with a pill behind the selected icon and a
-  /// floating action button above it on the right. As on Android.
-  docked;
-
-  static NavBarLayout of(BuildContext context) =>
-      switch (Theme.of(context).platform) {
-        TargetPlatform.iOS || TargetPlatform.macOS => floating,
-        _ => docked,
-      };
-}
-
 /// The home screens' tab bar, in the WhatsApp layout: a few tabs, each an
-/// icon over a short label, and one main action. Both layouts share the same
-/// [LiquidGlass] material, icons, colours and motion, so the app looks the
-/// same on each platform while sitting the way that platform expects.
+/// icon over a short label, in a glass capsule that floats above the bottom
+/// edge, with one round main action beside it. A lens slides behind the
+/// selected tab. It looks and moves the same on Android and iOS; only the
+/// space under it follows the system's own navigation.
 class AppNavBar extends StatelessWidget {
   const AppNavBar({
     super.key,
@@ -63,7 +45,6 @@ class AppNavBar extends StatelessWidget {
     required this.onSelected,
     required this.action,
     this.pager,
-    this.layout,
   }) : assert(items.length >= 2 && items.length <= 5);
 
   final List<NavItem> items;
@@ -77,142 +58,69 @@ class AppNavBar extends StatelessWidget {
   /// highlight slides along under the finger instead of waiting for the end.
   final PageController? pager;
 
-  /// Defaults to the platform's layout.
-  final NavBarLayout? layout;
-
   /// Widest the tabs get, so they stay together on tablets and in landscape.
   static const _maxWidth = 540.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final strip = _TabStrip(
-      items: items,
-      selectedIndex: selectedIndex,
-      onSelected: onSelected,
-      pager: pager,
-      layout: layout ?? NavBarLayout.of(context),
-    );
-    // Labels share a fixed-height bar, so they stop growing early.
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.15,
-      child: switch (strip.layout) {
-        NavBarLayout.floating => _FloatingBar(strip: strip, action: action),
-        NavBarLayout.docked => _DockedBar(strip: strip, action: action),
-      },
-    );
-  }
-}
-
-class _FloatingBar extends StatelessWidget {
-  const _FloatingBar({required this.strip, required this.action});
-
-  final _TabStrip strip;
-  final NavAction action;
 
   static const _height = 64.0;
   static const _gap = 10.0;
 
+  /// The system's bottom inset is at most this tall for a home indicator or
+  /// a gesture bar, and taller for Android's back, home and recents buttons.
+  static const _maxGestureInset = 40.0;
+
+  /// How far the bar floats above the screen's bottom edge.
+  static double _bottomGap(double inset) {
+    if (inset <= 0) return 14;
+    // Buttons need their whole strip; the bar must not cover them.
+    if (inset > _maxGestureInset) return inset + 8;
+    // The thin gesture line leaves room to sit a little closer, but it is
+    // up to 14 high itself, so keep a clear gap above it.
+    return math.max(inset - 8, 24);
+  }
+
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.viewPaddingOf(context);
-    // Float just above the home indicator, and off the screen's edge where
-    // there is none.
-    final bottom = padding.bottom > 0
-        ? math.max(padding.bottom - 8, 10.0)
-        : 14.0;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        14 + padding.left,
-        0,
-        14 + padding.right,
-        bottom,
-      ),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppNavBar._maxWidth),
-          child: SizedBox(
-            height: _height,
-            child: Row(
-              children: [
-                Expanded(
-                  child: LiquidGlass(
-                    borderRadius: BorderRadius.circular(_height / 2),
-                    child: Padding(
-                      padding: const EdgeInsets.all(5),
-                      child: strip,
+    // Labels share a fixed-height bar, so they stop growing early.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          12 + padding.left,
+          0,
+          12 + padding.right,
+          _bottomGap(padding.bottom),
+        ),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxWidth),
+            child: SizedBox(
+              height: _height,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: LiquidGlass(
+                      borderRadius: BorderRadius.circular(_height / 2),
+                      child: Padding(
+                        padding: const EdgeInsets.all(5),
+                        child: _TabStrip(
+                          items: items,
+                          selectedIndex: selectedIndex,
+                          onSelected: onSelected,
+                          pager: pager,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: _gap),
-                _ActionButton(
-                  action: action,
-                  size: _height,
-                  radius: BorderRadius.circular(_height / 2),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DockedBar extends StatelessWidget {
-  const _DockedBar({required this.strip, required this.action});
-
-  final _TabStrip strip;
-  final NavAction action;
-
-  static const _height = 70.0;
-  static const _fab = 58.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final padding = MediaQuery.viewPaddingOf(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(0, 0, 16 + padding.right, 14),
-          child: _ActionButton(
-            action: action,
-            size: _fab,
-            radius: BorderRadius.circular(18),
-          ),
-        ),
-        LiquidGlass(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          shadows: const [
-            BoxShadow(
-              color: Color(0x1A6D28D9),
-              blurRadius: 24,
-              offset: Offset(0, -4),
-            ),
-          ],
-          child: Padding(
-            // The bar runs under the gesture bar or system buttons; the tabs
-            // stay above them.
-            padding: EdgeInsets.fromLTRB(
-              8 + padding.left,
-              0,
-              8 + padding.right,
-              padding.bottom,
-            ),
-            child: Center(
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppNavBar._maxWidth,
-                ),
-                child: SizedBox(height: _height, child: strip),
+                  const SizedBox(width: _gap),
+                  _ActionButton(action: action, size: _height),
+                ],
               ),
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -224,28 +132,21 @@ class _TabStrip extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.pager,
-    required this.layout,
   });
 
   final List<NavItem> items;
   final int? selectedIndex;
   final ValueChanged<int> onSelected;
   final PageController? pager;
-  final NavBarLayout layout;
 
-  bool get _floating => layout == NavBarLayout.floating;
-
-  /// A soft spring: the lens overshoots a little and settles, like iOS.
+  /// A soft spring: the lens overshoots a little and settles, like iOS glass.
   static const _spring = Cubic(0.3, 1.3, 0.5, 1);
 
-  Duration get _duration => _floating
-      ? const Duration(milliseconds: 460)
-      : const Duration(milliseconds: 320);
-  Curve get _curve => _floating ? _spring : Curves.easeOutCubic;
+  static const _duration = Duration(milliseconds: 460);
 
   /// A slot's share of the bar: a fixed part for the icon, plus the label,
   /// so every label can be set at the same size.
-  static int _weight(NavItem item) => 9 + item.label.length;
+  static int _weight(NavItem item) => 5 + item.label.length;
 
   /// Where [pager] is, from 0 to the last item, or null before it is laid out.
   double? _pageOf(PageController pager) {
@@ -253,18 +154,6 @@ class _TabStrip extends StatelessWidget {
       return null;
     }
     return pager.page!.clamp(0, items.length - 1).toDouble();
-  }
-
-  /// The highlight for a slot at [left] that is [width] wide.
-  Rect _highlight(double left, double width, double height) {
-    if (_floating) return Rect.fromLTWH(left, 0, width, height);
-    final pill = math.min(60.0, width - 6);
-    return Rect.fromLTWH(
-      left + (width - pill) / 2,
-      _DockedTab.iconTop,
-      pill,
-      32,
-    );
   }
 
   @override
@@ -291,7 +180,7 @@ class _TabStrip extends StatelessWidget {
       final highlight = AnimatedOpacity(
         duration: const Duration(milliseconds: 220),
         opacity: selected == null ? 0 : 1,
-        child: _floating ? const _Lens() : const _Pill(),
+        child: const _Lens(),
       );
       final pager = this.pager;
       final height = constraints.maxHeight;
@@ -300,8 +189,8 @@ class _TabStrip extends StatelessWidget {
           if (pager == null)
             AnimatedPositioned.fromRect(
               duration: _duration,
-              curve: _curve,
-              rect: _highlight(leftOf(at), widthOf(at), height),
+              curve: _spring,
+              rect: Rect.fromLTWH(leftOf(at), 0, widthOf(at), height),
               child: highlight,
             )
           else
@@ -312,7 +201,7 @@ class _TabStrip extends StatelessWidget {
                 // takes on a width between theirs.
                 final page = _pageOf(pager) ?? at.toDouble();
                 return Positioned.fromRect(
-                  rect: _highlight(leftOf(page), widthOf(page), height),
+                  rect: Rect.fromLTWH(leftOf(page), 0, widthOf(page), height),
                   child: child!,
                 );
               },
@@ -327,7 +216,6 @@ class _TabStrip extends StatelessWidget {
                   child: _Tab(
                     item: items[i],
                     isSelected: i == selected,
-                    layout: layout,
                     onTap: () {
                       if (i != selected) HapticFeedback.selectionClick();
                       onSelected(i);
@@ -342,86 +230,64 @@ class _TabStrip extends StatelessWidget {
   );
 }
 
-/// The glass lens behind the selected tab of the floating bar: brighter
-/// than the bar, faintly tinted, with its own rim.
+/// The glass lens behind the selected tab: brighter than the bar,
+/// faintly tinted, with its own rim.
 class _Lens extends StatelessWidget {
   const _Lens();
 
   static const _radius = BorderRadius.all(Radius.circular(27));
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    foregroundPainter: const GlassRim(_radius, strength: 0.9),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: _radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(
-              Colors.white,
-              AppColors.primary,
-              0.05,
-            )!.withValues(alpha: 0.95),
-            Color.lerp(
-              Colors.white,
-              AppColors.primary,
-              0.14,
-            )!.withValues(alpha: 0.85),
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDeep.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return CustomPaint(
+      foregroundPainter: GlassRim(
+        _radius,
+        strength: 0.9 - 0.6 * colors.darkness,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: _radius,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.lerp(
+                colors.surface,
+                AppColors.primary,
+                0.12 + 0.3 * colors.darkness,
+              )!.withValues(alpha: 0.78),
+              Color.lerp(
+                colors.surface,
+                AppColors.primary,
+                0.26 + 0.02 * colors.darkness,
+              )!.withValues(alpha: 0.6),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// The pill behind the selected icon of the docked bar.
-class _Pill extends StatelessWidget {
-  const _Pill();
-
-  static const _radius = BorderRadius.all(Radius.circular(16));
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    foregroundPainter: const GlassRim(_radius, strength: 0.7),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: _radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColors.primary.withValues(alpha: 0.16),
-            AppColors.primary.withValues(alpha: 0.24),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryDeep.withValues(alpha: 0.12),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Tab extends StatelessWidget {
   const _Tab({
     required this.item,
     required this.isSelected,
-    required this.layout,
     required this.onTap,
   });
 
   final NavItem item;
   final bool isSelected;
-  final NavBarLayout layout;
   final VoidCallback onTap;
 
-  static const _idle = Color(0xFF3F3558);
   static const _fade = Duration(milliseconds: 220);
 
   @override
@@ -435,7 +301,9 @@ class _Tab extends StatelessWidget {
       onTap: onTap,
       child: TweenAnimationBuilder<Color?>(
         duration: _fade,
-        tween: ColorTween(end: isSelected ? AppColors.primaryDeep : _idle),
+        tween: ColorTween(
+          end: isSelected ? context.colors.accent : context.colors.navIdle,
+        ),
         builder: (context, color, _) {
           final icon = _BadgeIcon(
             count: item.badge,
@@ -461,44 +329,21 @@ class _Tab extends StatelessWidget {
                 duration: _fade,
                 style: AppTypography.style(
                   color: color,
-                  size: layout == NavBarLayout.floating ? 11 : 12,
-                  weight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  size: 11,
+                  weight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  height: 1.2,
                 ),
                 child: Text(item.label, maxLines: 1),
               ),
             ),
           );
-          return switch (layout) {
-            NavBarLayout.floating => Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [icon, const SizedBox(height: 2), label],
-            ),
-            NavBarLayout.docked => _DockedTab(icon: icon, label: label),
-          };
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [icon, const SizedBox(height: 4), label],
+          );
         },
       ),
     ),
-  );
-}
-
-/// Icon centred on the pill, label under it, as Material lays them out.
-class _DockedTab extends StatelessWidget {
-  const _DockedTab({required this.icon, required this.label});
-
-  final Widget icon;
-  final Widget label;
-
-  /// Where the pill starts, from the top of the bar.
-  static const iconTop = 10.0;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const SizedBox(height: iconTop),
-      SizedBox(height: 32, child: Center(child: icon)),
-      const SizedBox(height: 4),
-      label,
-    ],
   );
 }
 
@@ -529,7 +374,7 @@ class _BadgeIcon extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.pinkDeep,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: context.colors.surface, width: 1.5),
             ),
             child: Text(
               count > 99 ? '99+' : '${math.max(count, 1)}',
@@ -547,18 +392,13 @@ class _BadgeIcon extends StatelessWidget {
   );
 }
 
-/// The main action in the brand gradient, seen through the same glass as
-/// the bar: a circle on iOS, a rounded square on Android.
+/// The main action: a circle in the brand gradient, seen through the same
+/// glass as the bar.
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.action,
-    required this.size,
-    required this.radius,
-  });
+  const _ActionButton({required this.action, required this.size});
 
   final NavAction action;
   final double size;
-  final BorderRadius radius;
 
   static final _tint = SweepGradient(
     colors: [
@@ -592,7 +432,7 @@ class _ActionButton extends StatelessWidget {
         child: SizedBox.square(
           dimension: size,
           child: LiquidGlass(
-            borderRadius: radius,
+            borderRadius: BorderRadius.circular(size / 2),
             tint: _tint,
             shadows: [
               BoxShadow(
@@ -697,7 +537,15 @@ class _FadeIndexedStackState extends State<FadeIndexedStack>
         begin: const Offset(0, 0.015),
         end: Offset.zero,
       ).animate(_curve),
-      child: IndexedStack(index: widget.index, children: widget.children),
+      child: IndexedStack(
+        index: widget.index,
+        children: [
+          // The same creator can be on both pages, and only the one in view
+          // may lend its picture to a hero flight.
+          for (final (i, child) in widget.children.indexed)
+            HeroMode(enabled: i == widget.index, child: child),
+        ],
+      ),
     ),
   );
 }

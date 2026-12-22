@@ -51,6 +51,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
   final _fieldKeys = {
     for (final field in RequirementField.values) field: GlobalKey(),
   };
+  final _failureKey = GlobalKey();
 
   @override
   void dispose() {
@@ -64,7 +65,10 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     if (!mounted) return;
     if (campaign != null) return Navigator.pop(context, campaign);
     final invalid = _form.firstInvalid;
-    final target = invalid == null ? null : _fieldKeys[invalid]?.currentContext;
+    // The API's refusal shows at the end of the form, once it is built.
+    if (invalid == null) await WidgetsBinding.instance.endOfFrame;
+    final key = invalid == null ? _failureKey : _fieldKeys[invalid];
+    final target = key?.currentContext;
     if (target == null || !target.mounted) return;
     await Scrollable.ensureVisible(
       target,
@@ -92,6 +96,9 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _form,
     builder: (context, _) => Scaffold(
+      // Not while typing: the page would reach behind the keyboard, and so
+      // could the field being filled in.
+      extendBody: MediaQuery.viewInsetsOf(context).bottom == 0,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         leading: const CloseButton(),
@@ -182,7 +189,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                                   size: 17,
                                   color: _form.category == category
                                       ? Colors.white
-                                      : AppColors.primaryDeep,
+                                      : context.colors.accent,
                                 ),
                                 selected: _form.category == category,
                                 onTap: () => _form.category = category,
@@ -275,6 +282,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                     if (_form.failure case final failure?)
                       NoticeBanner(
                         failure,
+                        key: _failureKey,
                         icon: Icons.error_outline_rounded,
                         tone: PillTone.red,
                       )
@@ -283,6 +291,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                         'Our team checks each campaign before creators see it.',
                         icon: Icons.shield_rounded,
                       ),
+                    const BottomBarSpace(),
                   ],
                 ),
               ),
@@ -345,7 +354,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     padding: EdgeInsets.only(top: top, bottom: 6),
     child: Semantics(
       header: true,
-      child: Text(text, style: context.text.labelLarge.muted),
+      child: Text(text, style: context.text.labelLarge.muted(context)),
     ),
   );
 
@@ -362,7 +371,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     required bool isFocused,
     required int? maxLength,
   }) => maxLength != null && currentLength > maxLength - 200
-      ? Text('$currentLength/$maxLength', style: context.text.bodySmall.muted)
+      ? Text('$currentLength/$maxLength', style: context.text.bodySmall.muted(context))
       : null;
 
   Widget _chip(
@@ -384,7 +393,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
       padding: const EdgeInsets.only(top: 8),
       child: Text(
         message,
-        style: context.text.bodySmall?.copyWith(color: AppColors.error),
+        style: context.text.bodySmall?.copyWith(color: context.colors.error),
       ),
     );
   }
@@ -402,7 +411,10 @@ class _CityField extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) => Autocomplete<String>(
+  Widget build(BuildContext context) => Theme(
+    // The list of cities is solid: it lies over the rest of the form.
+    data: Theme.of(context).copyWith(canvasColor: context.colors.surface),
+    child: Autocomplete<String>(
     initialValue: TextEditingValue(text: initial),
     optionsBuilder: (value) {
       final query = value.text.trim().toLowerCase();
@@ -420,6 +432,7 @@ class _CityField extends StatelessWidget {
         hintText: 'Anywhere',
       ),
     ),
+    ),
   );
 }
 
@@ -436,7 +449,7 @@ class _CreatorsRow extends StatelessWidget {
       IconButton(
         tooltip: 'Fewer creators',
         onPressed: count <= 1 ? null : () => onChanged(count - 1),
-        color: AppColors.primaryDeep,
+        color: context.colors.accent,
         icon: const Icon(Icons.remove_circle_outline_rounded),
       ),
       SizedBox(
@@ -452,7 +465,7 @@ class _CreatorsRow extends StatelessWidget {
         onPressed: count >= RequirementFormViewModel.maxCreators
             ? null
             : () => onChanged(count + 1),
-        color: AppColors.primaryDeep,
+        color: context.colors.accent,
         icon: const Icon(Icons.add_circle_rounded),
       ),
     ],
@@ -483,9 +496,9 @@ class _DateField extends StatelessWidget {
           decoration: InputDecoration(
             labelText: 'Last day to apply',
             errorText: error,
-            suffixIcon: const Icon(
+            suffixIcon: Icon(
               Icons.calendar_month_rounded,
-              color: AppColors.primaryDeep,
+              color: context.colors.accent,
             ),
           ),
           child: value == null

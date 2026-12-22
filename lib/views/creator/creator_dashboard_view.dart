@@ -14,6 +14,7 @@ import '../../widgets/glossy_icon.dart';
 import '../../widgets/hero_carousel.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/soft_card.dart';
 import 'booking_card.dart';
 import 'creator_campaign_widgets.dart';
@@ -157,7 +158,7 @@ class CreatorDashboardView extends StatelessWidget {
           const SizedBox(height: 12),
           SoftCard(
             onTap: () => onOpenBookings(BookingTab.requests),
-            color: const Color(0xFFFFF7FB),
+            color: context.colors.surfaceTint,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
@@ -181,15 +182,15 @@ class CreatorDashboardView extends StatelessWidget {
                             ? requests.first.serviceTitle
                             : timeLeft(requests.first.respondBy!),
                         style: context.text.labelMedium?.copyWith(
-                          color: AppColors.pinkDeep,
+                          color: context.colors.accentPink,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_rounded,
-                  color: AppColors.primaryDeep,
+                  color: context.colors.accent,
                 ),
               ],
             ),
@@ -276,7 +277,7 @@ class _SetupBanner extends StatelessWidget {
     };
     return SoftCard(
       onTap: onTap,
-      color: const Color(0xFFFFF7FB),
+      color: context.colors.surfaceTint,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
@@ -288,13 +289,33 @@ class _SetupBanner extends StatelessWidget {
               children: [
                 Text(title, style: context.text.titleMedium),
                 const SizedBox(height: 2),
-                Text(body, style: context.text.bodySmall.muted),
+                Text(body, style: context.text.bodySmall.muted(context)),
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_rounded, color: AppColors.primaryDeep),
+          Icon(Icons.arrow_forward_rounded, color: context.colors.accent),
         ],
       ),
     );
   }
+}
+
+/// The creator's home while their profile and bookings load.
+class CreatorDashboardSkeleton extends StatelessWidget {
+  const CreatorDashboardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => const HomeSkeleton(
+    children: [
+      HeroBone(),
+      SizedBox(height: 12),
+      BoneStatsCard(),
+      SizedBox(height: 12),
+      ActionTileBones(count: 4, gap: 10),
+      SizedBox(height: 22),
+      Bone(share: 0.46, height: 18),
+      SizedBox(height: 14),
+      BoneCard(),
+    ],
+  );
 }

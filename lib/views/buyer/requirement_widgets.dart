@@ -46,13 +46,13 @@ class RequirementComposer extends StatelessWidget {
                       vertical: 11,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF9F5FF),
+                      color: context.colors.field,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: AppColors.outline),
+                      border: Border.all(color: context.colors.outline),
                     ),
                     child: Text(
                       'Post a requirement',
-                      style: context.text.titleSmall.muted,
+                      style: context.text.titleSmall.muted(context),
                     ),
                   ),
                 ),
@@ -68,7 +68,7 @@ class RequirementComposer extends StatelessWidget {
                 child: TextButton(
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    foregroundColor: AppColors.ink,
+                    foregroundColor: context.colors.ink,
                     textStyle: context.text.labelLarge,
                   ),
                   onPressed: () => onPost(category),
@@ -117,6 +117,6 @@ class PostedRequirementCard extends StatelessWidget {
             compact: true,
             onPressed: onTap,
           )
-        : const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+        : Icon(Icons.chevron_right_rounded, color: context.colors.muted),
   );
 }

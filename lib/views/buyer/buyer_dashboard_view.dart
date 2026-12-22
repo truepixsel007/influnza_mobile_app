@@ -13,9 +13,11 @@ import '../../viewmodels/buyer_campaigns_view_model.dart';
 import '../../viewmodels/buyer_view_model.dart';
 import '../../widgets/campaign_widgets.dart';
 import '../../widgets/category_visuals.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/hero_carousel.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/status_widgets.dart';
 import 'buyer_campaigns_view.dart';
@@ -61,7 +63,6 @@ class BuyerDashboardView extends StatelessWidget {
     final order = signedIn
         ? viewModel.orders.where((o) => !o.status.isClosed).firstOrNull
         : null;
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
     return TabPage(
       onRefresh: onRefresh,
       children: [
@@ -80,17 +81,17 @@ class BuyerDashboardView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              const Icon(Icons.search_rounded, color: AppColors.primaryDeep),
+              Icon(Icons.search_rounded, color: context.colors.accent),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Search creators by niche or city',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.text.bodyMedium.muted,
+                  style: context.text.bodyMedium.muted(context),
                 ),
               ),
-              const Icon(Icons.tune_rounded, color: AppColors.primaryDeep),
+              Icon(Icons.tune_rounded, color: context.colors.accent),
             ],
           ),
         ),
@@ -146,16 +147,13 @@ class BuyerDashboardView extends StatelessWidget {
         ),
         SectionHeader('Top creators', onAction: () => onSearch(null)),
         if (viewModel.topCreators.isEmpty)
-          SoftCard(
-            onTap: () => onSearch(null),
-            child: Text(
-              'No creators are listed yet. Check back soon.',
-              style: context.text.bodyMedium.muted,
-            ),
+          const EmptyNote(
+            'No creators are listed yet. Check back soon.',
+            icon: Icons.group_rounded,
           )
         else
         SizedBox(
-          height: 204 + (textScale - 1).clamp(0.0, 1.0) * 70,
+          height: CreatorCard.heightOf(context),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -164,7 +162,7 @@ class BuyerDashboardView extends StatelessWidget {
             itemBuilder: (context, index) {
               final creator = viewModel.topCreators[index];
               return SizedBox(
-                width: 160,
+                width: 172,
                 child: CreatorCard(
                   creator: creator,
                   isSaved: viewModel.isSaved(creator.id),
@@ -191,7 +189,7 @@ class BuyerDashboardView extends StatelessWidget {
                     : pending > 0
                     ? '$pending new '
                           '${pending == 1 ? 'application' : 'applications'}'
-                    : applicantCount(latest.applicants),
+                    : applicantsLabel(latest) ?? latest.status.label,
               ),
             if (order != null)
               MenuItem(
@@ -212,4 +210,35 @@ class BuyerDashboardView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The brand's home while the catalog and creators load.
+class BuyerDashboardSkeleton extends StatelessWidget {
+  const BuyerDashboardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => HomeSkeleton(
+    children: [
+      const Bone(height: 50, radius: AppRadii.card),
+      const SizedBox(height: 12),
+      const HeroBone(),
+      const SizedBox(height: 12),
+      const ActionTileBones(count: 5, gap: 8),
+      const SizedBox(height: 22),
+      const Bone(share: 0.36, height: 18),
+      const SizedBox(height: 14),
+      SizedBox(
+        height: CreatorCard.heightOf(context),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          clipBehavior: Clip.none,
+          itemCount: 3,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (_, _) =>
+              const SizedBox(width: 172, child: CreatorCardBone()),
+        ),
+      ),
+    ],
+  );
 }

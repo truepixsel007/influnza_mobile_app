@@ -3,25 +3,49 @@ import '../core/network/json.dart';
 import '../models/app_user.dart';
 import '../models/user_role.dart';
 
+import 'service_exception.dart';
+
 export 'service_exception.dart';
-
-enum OtpPurpose {
-  register,
-  login;
-
-  String get apiValue => name;
-}
 
 /// A code the API has sent. [devCode] is only filled by a development
 /// server, which returns the code instead of texting it.
 class OtpChallenge {
-  const OtpChallenge({required this.purpose, this.devCode});
+  const OtpChallenge({this.devCode});
 
-  final OtpPurpose purpose;
   final String? devCode;
 }
 
-/// One-time-code sign-in for creators and brands (`/auth/*`).
+/// What a correct code led to.
+sealed class OtpResult {
+  const OtpResult();
+}
+
+/// The number has an account, and its session has started.
+class SignedIn extends OtpResult {
+  const SignedIn(this.user);
+
+  final AppUser user;
+}
+
+/// The number is new. [signupToken] proves it was verified, and lets
+/// [AuthService.completeSignup] create the account within 30 minutes.
+class SignUpNeeded extends OtpResult {
+  const SignUpNeeded(this.signupToken);
+
+  final String signupToken;
+}
+
+/// The sign-up token has expired or was already used, so the number must be
+/// verified again.
+class SignUpExpiredException extends ServiceException {
+  const SignUpExpiredException(super.message);
+}
+
+/// Sign-in and sign-up for creators and brands (`/auth/*`).
+///
+/// Both start the same way: [login] texts a code to any number, and
+/// [verifyOtp] says whether it has an account. A new number then gives a role
+/// and a name to [completeSignup].
 class AuthService {
   AuthService(this._api);
 
@@ -34,52 +58,61 @@ class AuthService {
   /// The number as the API expects it: +91 and ten digits.
   static String apiPhone(String tenDigits) => '+91$tenDigits';
 
-  /// Sends a sign-up code. When the number already has an account, sends a
-  /// sign-in code instead, so the one screen serves new and returning users.
-  Future<OtpChallenge> register({
-    required String phone,
-    required String name,
-    required UserRole role,
-  }) async {
-    try {
-      final body = await _api.post('/auth/register', auth: false, body: {
-        'role': role.apiValue,
-        'name': name,
-        phoneField: apiPhone(phone),
-      });
-      return OtpChallenge(purpose: OtpPurpose.register, devCode: _devCode(body));
-    } on ApiException catch (e) {
-      final taken = e.isConflict ||
-          const {'ACCOUNT_EXISTS', 'USER_EXISTS', 'ALREADY_REGISTERED', 'PHONE_TAKEN'}
-              .contains(e.code);
-      if (!taken) rethrow;
-      return login(phone: phone);
-    }
-  }
-
-  /// Sends a sign-in code. The API answers the same way for unknown numbers,
-  /// so a number without an account simply gets no code.
+  /// Texts a code to [phone], whether or not it has an account. The API does
+  /// not say which, so as not to reveal who is registered.
   Future<OtpChallenge> login({required String phone}) async {
     final body = await _api.post(
       '/auth/login',
       auth: false,
       body: {phoneField: apiPhone(phone)},
     );
-    return OtpChallenge(purpose: OtpPurpose.login, devCode: _devCode(body));
+    return OtpChallenge(devCode: _devCode(body));
   }
 
-  /// Starts a session. Throws an [ApiException] when the code is wrong or
+  /// Checks a code from [login]. Throws an [ApiException] when it is wrong or
   /// has expired.
-  Future<AppUser> verifyOtp({
+  Future<OtpResult> verifyOtp({
     required String phone,
     required String code,
-    required OtpPurpose purpose,
   }) async {
     final body = await _api.postSession('/auth/verify-otp', body: {
       phoneField: apiPhone(phone),
-      'purpose': purpose.apiValue,
+      'purpose': 'login',
       'code': code,
     });
+    final signupToken = body is Map
+        ? body.cast<String, dynamic>().str(['signup.signupToken'])
+        : null;
+    if (signupToken != null) return SignUpNeeded(signupToken);
+    return SignedIn(await _userIn(body));
+  }
+
+  /// Creates the account for a verified number and starts its session. Throws
+  /// a [SignUpExpiredException] when [signupToken] no longer works.
+  Future<AppUser> completeSignup({
+    required String signupToken,
+    required UserRole role,
+    required String name,
+  }) async {
+    try {
+      final body = await _api.postSession('/auth/complete-signup', body: {
+        'signupToken': signupToken,
+        'role': role.apiValue,
+        'name': name,
+      });
+      return await _userIn(body);
+    } on ApiException catch (e) {
+      // A conflict means the account was made meanwhile, for example by an
+      // earlier try whose answer got lost. A new code signs in to it.
+      if (e.code == 'SIGNUP_SESSION_INVALID' || e.isConflict) {
+        throw SignUpExpiredException(e.message);
+      }
+      rethrow;
+    }
+  }
+
+  /// The user in a new session's response, or else from `/auth/me`.
+  Future<AppUser> _userIn(Object? body) async {
     final user = body is Map ? body.cast<String, dynamic>().obj(['user']) : null;
     return user != null ? AppUser.fromJson(user) : me();
   }

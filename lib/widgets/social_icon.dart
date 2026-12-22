@@ -129,7 +129,7 @@ class _SingleStat extends StatelessWidget {
                 text: compactCount(entry.value),
                 style: context.text.titleMedium,
               ),
-              TextSpan(text: ' followers', style: context.text.bodySmall.muted),
+              TextSpan(text: ' followers', style: context.text.bodySmall.muted(context)),
             ],
           ),
         ),
@@ -167,7 +167,7 @@ class _CompactStat extends StatelessWidget {
                     entry.key.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.text.labelSmall.muted,
+                    style: context.text.labelSmall.muted(context),
                   ),
                 ),
               ],
@@ -195,7 +195,7 @@ class _StackedStat extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: ExcludeSemantics(
-            child: Text(entry.key.label, style: context.text.labelSmall.muted),
+            child: Text(entry.key.label, style: context.text.labelSmall.muted(context)),
           ),
         ),
       ],

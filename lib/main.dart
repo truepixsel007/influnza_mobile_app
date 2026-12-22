@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app.dart';
+import 'core/config/api_config.dart';
 import 'core/theme/app_theme.dart';
 import 'views/splash/splash_screen.dart';
 
@@ -13,12 +14,15 @@ Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   _PerfLog.start(binding); // TEMP perf probe: remove after measuring.
 
+  // Terminal में चालू API environment और Base URL दिखाएँ।
+  ApiConfig.logActive();
+
   // The native launch screen is a copy of the splash screen's first frame and
   // stays up until Flutter draws that frame. Two things must be ready by then:
   //
   // * The system bars. The app sets the same style when it builds, but only
   //   after that frame, and on Android the embedding resets them on start.
-  SystemChrome.setSystemUIOverlayStyle(AppTheme.overlayStyle);
+  SystemChrome.setSystemUIOverlayStyle(AppTheme.lightOverlay);
   // * The logo, which otherwise decodes a few frames late. It is decoded for
   //   the screen's pixel ratio, which Android reports only after main starts.
   //   Waiting here is invisible: the launch screen already shows the logo.

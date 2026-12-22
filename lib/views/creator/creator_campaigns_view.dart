@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
-import '../../core/constants/app_assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -10,9 +9,11 @@ import '../../models/campaign_application.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/creator_campaigns_view_model.dart';
 import '../../widgets/campaign_widgets.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/segmented_tabs.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import 'creator_campaign_widgets.dart';
 
@@ -65,9 +66,7 @@ class _CreatorCampaignsViewState extends State<CreatorCampaignsView> {
       ),
       const SizedBox(height: 12),
       ...switch (_viewModel.status) {
-        LoadStatus.loading => const [
-          Padding(padding: EdgeInsets.all(48), child: LoadingView()),
-        ],
+        LoadStatus.loading => const [SkeletonCards()],
         LoadStatus.failed => [
           LoadFailedView(message: _viewModel.error, onRetry: _viewModel.load),
         ],
@@ -87,7 +86,7 @@ class _CreatorCampaignsViewState extends State<CreatorCampaignsView> {
           message:
               'Brands’ campaigns open up once your profile is approved and '
               'listed. Finish your setup and send it for review.',
-          asset: AppAssets.creatorCamera,
+          scene: EmptyScene.setup,
           actionLabel: 'Finish setup',
           onAction: widget.onFinishProfile,
         ),
@@ -100,9 +99,9 @@ class _CreatorCampaignsViewState extends State<CreatorCampaignsView> {
         controller: _query,
         textInputAction: TextInputAction.search,
         onChanged: _viewModel.search,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           hintText: 'Search brand or topic',
-          prefixIcon: Icon(Icons.search_rounded, color: AppColors.primaryDeep),
+          prefixIcon: Icon(Icons.search_rounded, color: context.colors.accent),
         ),
       ),
       const SizedBox(height: 6),
@@ -125,15 +124,24 @@ class _CreatorCampaignsViewState extends State<CreatorCampaignsView> {
       ),
       const SizedBox(height: 8),
       if (results.isEmpty)
-        EmptyState(
-          title: _viewModel.query.isEmpty && _viewModel.niche == null
-              ? 'No open campaigns right now'
-              : 'No campaigns match',
-          message: 'New campaigns appear here once brands post them.',
-          asset: AppAssets.creatorCamera,
-          actionLabel: 'Show all campaigns',
-          onAction: _clear,
-        ),
+        if (_viewModel.query.isEmpty && _viewModel.niche == null)
+          const EmptyState(
+            key: ValueKey('no campaigns'),
+            scene: EmptyScene.campaigns,
+            title: 'No open campaigns right now',
+            message:
+                'New campaigns appear here once brands post them. Pull down '
+                'to check again.',
+          )
+        else
+          EmptyState(
+            key: const ValueKey('no match'),
+            scene: EmptyScene.search,
+            title: 'No campaigns match',
+            message: 'Try another topic, or look through every campaign.',
+            actionLabel: 'Show all campaigns',
+            onAction: _clear,
+          ),
       for (final campaign in results) _card(campaign),
     ];
   }
@@ -143,7 +151,7 @@ class _CreatorCampaignsViewState extends State<CreatorCampaignsView> {
       EmptyState(
         title: 'No applications yet',
         message: 'Apply to a campaign and follow the brand’s answer here.',
-        asset: AppAssets.creatorLaptop,
+        scene: EmptyScene.applications,
         actionLabel: 'Find campaigns',
         onAction: () => _viewModel.showTab(CampaignTab.discover),
       ),
@@ -193,7 +201,7 @@ class _ApplicationRow extends StatelessWidget {
                   '${money(application.offer.pricePaise)} · '
                   '${dayCount(application.offer.deliveryDays)} · '
                   'sent ${timeAgo(application.appliedAt).toLowerCase()}',
-                  style: context.text.bodySmall.muted,
+                  style: context.text.bodySmall.muted(context),
                 ),
               ],
             ),

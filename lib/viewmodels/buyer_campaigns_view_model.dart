@@ -39,18 +39,20 @@ class BuyerCampaignsViewModel extends BaseViewModel {
       if (status == null || a.status == status) a,
   ];
 
-  /// Applications still waiting for an answer. Before the post is opened,
-  /// every applicant counts.
+  /// Applications still waiting for an answer: from the list until the post
+  /// is opened.
   int pendingFor(String campaignId) {
     final loaded = _applications[campaignId];
     if (loaded != null) {
       return loaded.where((a) => a.status == ApplicationStatus.pending).length;
     }
-    return campaign(campaignId)?.applicants ?? 0;
+    final listed = campaign(campaignId);
+    return listed?.awaitingDecision ?? listed?.applicants ?? 0;
   }
 
   Future<void> load() async {
-    _status = LoadStatus.loading;
+    // A refresh keeps what is on screen until the new data is here.
+    if (_status != LoadStatus.ready) _status = LoadStatus.loading;
     _error = null;
     notifyListeners();
     try {

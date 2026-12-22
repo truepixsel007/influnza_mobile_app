@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/theme/app_theme.dart';
 import 'gradient_button.dart';
 import 'status_widgets.dart';
+import 'glass_sheet.dart';
 
 class FormFieldSpec {
   const FormFieldSpec({
@@ -50,10 +51,8 @@ Future<bool> showFormSheet(
   required Future<String?> Function(Map<String, String> values) onSubmit,
   Widget? header,
 }) async {
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
+  final saved = await showGlassSheet<bool>(
+    context,
     builder: (_) => _FormSheet(
       title: title,
       message: message,
@@ -137,7 +136,7 @@ class _FormSheetState extends State<_FormSheet> {
         children: [
           Text(widget.title, style: context.text.headlineSmall),
           const SizedBox(height: 6),
-          Text(widget.message, style: context.text.bodyMedium.muted),
+          Text(widget.message, style: context.text.bodyMedium.muted(context)),
           const SizedBox(height: 18),
           if (widget.header != null) ...[
             widget.header!,

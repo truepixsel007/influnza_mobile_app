@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/constants/app_assets.dart';
 import '../../core/navigation/app_navigation.dart';
@@ -43,9 +44,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   /// Signs back in with the session saved by an earlier launch, while the
   /// animation plays.
-  late final Future<AppUser?> _restoring = AppScope.of(context).auth
-      .restoreSession()
-      .catchError((Object _) => null);
+  late final Future<AppUser?> _restoring = AppScope.of(
+    context,
+  ).auth.restoreSession().catchError((Object _) => null);
 
   Animation<double> _phase(double begin, double end, Curve curve) =>
       CurvedAnimation(
@@ -102,9 +103,20 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
+  /// Always light: it continues the native launch screen, which is a picture
+  /// of this screen's first frame.
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Theme(
+    data: AppTheme.light,
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.lightOverlay,
+      child: Builder(builder: _buildPage),
+    ),
+  );
+
+  Widget _buildPage(BuildContext context) => Scaffold(
     body: AppBackground(
+      plain: true,
       child: SafeArea(
         child: Center(
           child: FittedBox(
@@ -126,7 +138,8 @@ class _SplashScreenState extends State<SplashScreen>
                         offset: Offset(0, 12 * (1 - _tagline.value)),
                         child: Text(
                           AppStrings.tagline,
-                          style: context.text.bodyLarge.muted
+                          style: context.text.bodyLarge
+                              .muted(context)
                               .copyWith(fontSize: 17)
                               .weight(FontWeight.w500),
                         ),
@@ -219,7 +232,11 @@ class _SplashScreenState extends State<SplashScreen>
       child: ShaderMask(
         blendMode: BlendMode.srcIn,
         shaderCallback: (bounds) => const LinearGradient(
-          colors: [AppColors.ink, AppColors.primaryDeep, AppColors.pinkDeep],
+          colors: [
+            Color(0xFF27104F),
+            AppColors.primaryDeep,
+            AppColors.pinkDeep,
+          ],
           stops: [0, 0.6, 1],
         ).createShader(bounds),
         child: Text(

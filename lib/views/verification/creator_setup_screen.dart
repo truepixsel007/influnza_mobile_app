@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_scope.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/navigation/app_navigation.dart';
+import '../../core/network/api_logger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
@@ -20,10 +21,12 @@ import '../../widgets/glossy_icon.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/soft_card.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import '../creator/creator_home_screen.dart';
 import '../creator/profile_sheet.dart';
 import '../creator/service_sheet.dart';
+import '../../widgets/glass_sheet.dart';
 
 /// What a creator finishes before brands can find them: Instagram, profile
 /// details, a service and a bank account, then admin review. Can be left and
@@ -38,8 +41,9 @@ class CreatorSetupScreen extends StatefulWidget {
 class _CreatorSetupScreenState extends State<CreatorSetupScreen>
     with WidgetsBindingObserver {
   /// Owned by the session, so it is not disposed here.
-  late final CreatorSetupViewModel _viewModel = AppScope.of(context).creatorSetup()
-    ..load();
+  late final CreatorSetupViewModel _viewModel = AppScope.of(
+    context,
+  ).creatorSetup()..load();
   bool _awaitingInstagram = false;
 
   @override
@@ -100,7 +104,8 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
         await showFormSheet(
           context,
           title: 'Add your bank account',
-          message: 'Payments for your bookings go to this account. '
+          message:
+              'Payments for your bookings go to this account. '
               'UPI isn’t supported yet.',
           submitLabel: 'Save account',
           fields: [
@@ -136,10 +141,8 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
     }
   }
 
-  Future<void> _instagramOptions() => showModalBottomSheet<void>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
+  Future<void> _instagramOptions() => showGlassSheet<void>(
+    context,
     builder: (sheetContext) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Column(
@@ -149,7 +152,7 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
           const SizedBox(height: 6),
           Text(
             _viewModel.instagram.summary,
-            style: sheetContext.text.bodyMedium.muted,
+            style: sheetContext.text.bodyMedium.muted(sheetContext),
           ),
           const SizedBox(height: 14),
           MenuCard([
@@ -195,14 +198,17 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
     final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
       _awaitingInstagram = false;
-      context.showMessage('Couldn’t open Instagram. Try a manual check instead.');
+      context.showMessage(
+        'Couldn’t open Instagram. Try a manual check instead.',
+      );
     }
   }
 
   Future<void> _manualCheck() => showFormSheet(
     context,
     title: 'Manual check',
-    message: 'Our team checks your account by hand. This can take a day or two.',
+    message:
+        'Our team checks your account by hand. This can take a day or two.',
     submitLabel: 'Send for checking',
     fields: [
       const FormFieldSpec(
@@ -240,24 +246,43 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
   static String? _optional(String? _) => null;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: AppBackground(
-      child: SafeArea(
-        child: ResponsiveBody(
-          maxWidth: 520,
-          child: ListenableBuilder(
-            listenable: _viewModel,
-            builder: (context, _) => AnimatedSwitcher(
-              duration: const Duration(milliseconds: 420),
-              child: switch (_viewModel.status) {
-                LoadStatus.loading => const LoadingView(),
-                LoadStatus.failed => LoadFailedView(
-                  message: _viewModel.error,
-                  onRetry: _viewModel.load,
-                ),
-                LoadStatus.ready =>
-                  _viewModel.isSubmitted ? _buildSubmitted(context) : _buildSteps(context),
-              },
+  Widget build(BuildContext context) => PopScope(
+    // During sign-up nothing is under this screen. Back then does what "Do
+    // this later" does, instead of closing the app.
+    canPop: Navigator.of(context).canPop(),
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _openHome();
+    },
+    child: Scaffold(
+      body: AppBackground(
+        child: SafeArea(
+          child: ResponsiveBody(
+            maxWidth: 520,
+            child: ListenableBuilder(
+              listenable: _viewModel,
+              builder: (context, _) => AnimatedSwitcher(
+                duration: const Duration(milliseconds: 420),
+                child: switch (_viewModel.status) {
+                  LoadStatus.loading => const SkeletonPage(
+                    padding: EdgeInsets.fromLTRB(24, 56, 24, 0),
+                    children: [
+                      Bone(share: 0.7, height: 24),
+                      SizedBox(height: 12),
+                      Bone(share: 0.9),
+                      SizedBox(height: 28),
+                      BoneRowsCard(count: 5, trailing: 0),
+                    ],
+                  ),
+                  LoadStatus.failed => LoadFailedView(
+                    message: _viewModel.error,
+                    onRetry: _viewModel.load,
+                  ),
+                  LoadStatus.ready =>
+                    _viewModel.isSubmitted
+                        ? _buildSubmitted(context)
+                        : _buildSteps(context),
+                },
+              ),
             ),
           ),
         ),
@@ -273,7 +298,7 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
       children: [
         Expanded(
           child: RefreshIndicator(
-            onRefresh: _viewModel.load,
+            onRefresh: ApiLogger.screens.onRefresh(_viewModel.load),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
               children: [
@@ -289,14 +314,15 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
                 Text(
                   'Finish these steps, then send your profile for review to '
                   'appear in search and get paid.',
-                  style: context.text.bodyLarge.muted,
+                  style: context.text.bodyLarge.muted(context),
                 ),
                 if (profile != null &&
                     (profile.status == ProfileStatus.changesRequested ||
                         profile.status == ProfileStatus.rejected)) ...[
                   const SizedBox(height: 14),
                   NoticeBanner(
-                    profile.reviewNote ?? '${profile.status.label}. Update your details and submit again.',
+                    profile.reviewNote ??
+                        '${profile.status.label}. Update your details and submit again.',
                     icon: Icons.info_outline_rounded,
                     tone: PillTone.amber,
                   ),
@@ -322,7 +348,8 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
                     state: _viewModel.stateOf(step),
                     onTap: () => _openStep(step),
                   ),
-                if (profile != null && profile.checklist.any((i) => !i.done)) ...[
+                if (profile != null &&
+                    profile.checklist.any((i) => !i.done)) ...[
                   Text('Still needed', style: context.text.titleMedium),
                   const SizedBox(height: 6),
                   for (final item in profile.checklist.where((i) => !i.done))
@@ -330,9 +357,18 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Row(
                         children: [
-                          const Icon(Icons.radio_button_unchecked_rounded, size: 16, color: AppColors.muted),
+                          Icon(
+                            Icons.radio_button_unchecked_rounded,
+                            size: 16,
+                            color: context.colors.muted,
+                          ),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(item.label, style: context.text.bodyMedium.muted)),
+                          Expanded(
+                            child: Text(
+                              item.label,
+                              style: context.text.bodyMedium.muted(context),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -367,7 +403,9 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
             StatusPill(
               status.label,
               tone: approved ? PillTone.green : PillTone.amber,
-              icon: approved ? Icons.check_circle_rounded : Icons.hourglass_top_rounded,
+              icon: approved
+                  ? Icons.check_circle_rounded
+                  : Icons.hourglass_top_rounded,
             ),
             const SizedBox(height: 14),
             Text(
@@ -382,7 +420,7 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
                   : 'Our team checks every creator. Your profile goes live in '
                         'search once it’s approved.',
               textAlign: TextAlign.center,
-              style: context.text.bodyLarge.muted,
+              style: context.text.bodyLarge.muted(context),
             ),
             const SizedBox(height: 26),
             GradientButton(
@@ -407,7 +445,7 @@ class _ProgressBar extends StatelessWidget {
     borderRadius: BorderRadius.circular(6),
     child: Container(
       height: 9,
-      color: AppColors.lavender,
+      color: context.colors.lavender,
       alignment: Alignment.centerLeft,
       child: AnimatedFractionallySizedBox(
         duration: const Duration(milliseconds: 420),
@@ -474,10 +512,10 @@ class _StepCard extends StatelessWidget {
       child: SoftCard(
         onTap: status == StepStatus.submitting ? null : onTap,
         borderColor: done
-            ? AppColors.success.withValues(alpha: 0.35)
+            ? context.colors.success.withValues(alpha: 0.35)
             : failed
-            ? AppColors.error.withValues(alpha: 0.5)
-            : Colors.white,
+            ? context.colors.error.withValues(alpha: 0.5)
+            : null,
         child: Row(
           children: [
             GlossyIcon(icon, tone: tone),
@@ -493,10 +531,10 @@ class _StepCard extends StatelessWidget {
                     style: context.text.bodySmall
                         ?.copyWith(
                           color: done
-                              ? AppColors.success
+                              ? context.colors.success
                               : failed
-                              ? AppColors.error
-                              : AppColors.muted,
+                              ? context.colors.error
+                              : context.colors.muted,
                         )
                         .weight(
                           done || failed ? FontWeight.w600 : FontWeight.w500,
@@ -513,19 +551,19 @@ class _StepCard extends StatelessWidget {
                   padding: EdgeInsets.all(4),
                   child: CircularProgressIndicator(strokeWidth: 2.4),
                 ),
-                StepStatus.done => const Icon(
+                StepStatus.done => Icon(
                   Icons.check_circle_rounded,
-                  color: AppColors.success,
+                  color: context.colors.success,
                   semanticLabel: 'Done',
                 ),
-                StepStatus.failed => const Icon(
+                StepStatus.failed => Icon(
                   Icons.refresh_rounded,
-                  color: AppColors.error,
+                  color: context.colors.error,
                   semanticLabel: 'Try again',
                 ),
-                StepStatus.todo => const Icon(
+                StepStatus.todo => Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.muted,
+                  color: context.colors.muted,
                 ),
               },
             ),

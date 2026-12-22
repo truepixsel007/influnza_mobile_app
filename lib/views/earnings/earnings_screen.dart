@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
+import '../../core/network/api_logger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -16,6 +17,9 @@ import '../../widgets/glossy_icon.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/soft_card.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 
 /// What the creator has earned and been paid, and where payouts go.
@@ -86,17 +90,31 @@ class _EarningsScreenState extends State<EarningsScreen> {
         child: ResponsiveBody(
           child: ListenableBuilder(
             listenable: _viewModel,
-            builder: (context, _) => switch (_viewModel.status) {
-              LoadStatus.loading => const LoadingView(),
-              LoadStatus.failed => LoadFailedView(
-                message: _viewModel.error,
-                onRetry: _viewModel.load,
+            builder: (context, _) => ContentSwitcher(
+              loading: _viewModel.status == LoadStatus.loading,
+              skeleton: const SkeletonPage(
+                children: [
+                  BoneStatsCard(),
+                  SizedBox(height: 22),
+                  Bone(share: 0.4, height: 18),
+                  SizedBox(height: 14),
+                  BoneRowsCard(count: 1, trailing: 0),
+                  SizedBox(height: 22),
+                  Bone(share: 0.3, height: 18),
+                  SizedBox(height: 14),
+                  BoneRowsCard(count: 4),
+                ],
               ),
-              LoadStatus.ready => RefreshIndicator(
-                onRefresh: _viewModel.load,
-                child: _content(_viewModel.earnings),
-              ),
-            },
+              builder: (context) => _viewModel.status == LoadStatus.failed
+                  ? LoadFailedView(
+                      message: _viewModel.error,
+                      onRetry: _viewModel.load,
+                    )
+                  : RefreshIndicator(
+                      onRefresh: ApiLogger.screens.onRefresh(_viewModel.load),
+                      child: _content(_viewModel.earnings),
+                    ),
+            ),
           ),
         ),
       ),
@@ -105,7 +123,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
   Widget _content(Earnings earnings) {
     final account = _viewModel.account;
-    return ListView(
+    return EntranceList(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
@@ -137,9 +155,10 @@ class _EarningsScreenState extends State<EarningsScreen> {
         ),
         const SectionHeader('Earnings'),
         if (earnings.entries.isEmpty)
-          Text(
+          const EmptyNote(
             'Completed orders show here with what you earned from each.',
-            style: context.text.bodyMedium.muted,
+            icon: Icons.payments_rounded,
+            tone: IconTone.green,
           )
         else
           _EntryList(earnings.entries),
@@ -178,7 +197,7 @@ class _EntryList extends StatelessWidget {
                           _statusLabel(entry.status),
                           if (entry.date != null) shortDate(entry.date!),
                         ].join(' · '),
-                        style: context.text.bodySmall.muted,
+                        style: context.text.bodySmall.muted(context),
                       ),
                     ],
                   ),

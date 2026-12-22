@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
+import '../../core/network/api_logger.dart';
 import '../../models/app_notification.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/creator_campaigns_view_model.dart';
 import '../../viewmodels/creator_view_model.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_nav_bar.dart';
+import '../../widgets/main_screen_back.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/status_widgets.dart';
 import '../../widgets/tab_pager.dart';
 import '../orders/order_detail_screen.dart';
@@ -36,6 +39,7 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
   late final _viewModel = CreatorViewModel(_deps.creator, _deps.orders)..load();
   late final _campaigns = CreatorCampaignsViewModel(_deps.campaigns)..load();
   CreatorTab _tab = CreatorTab.home;
+  final _history = TabHistory(CreatorTab.home);
   final _pager = PageController();
 
   static const _items = [
@@ -65,8 +69,23 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
   }
 
   void _select(CreatorTab tab) {
+    _history.moved(from: _tab, to: tab);
+    _show(tab);
+  }
+
+  /// Back to the tab the user came from. False on Home.
+  bool _back() {
+    final previous = _history.before(_tab);
+    if (previous == null) return false;
+    _history.wentBack();
+    _show(previous);
+    return true;
+  }
+
+  void _show(CreatorTab tab) {
     FocusScope.of(context).unfocus();
     setState(() => _tab = tab);
+    ApiLogger.screens.tab(tab == CreatorTab.home ? null : tab.name);
   }
 
   void _openBookings(BookingTab tab) {
@@ -113,76 +132,79 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
   }
 
   Future<void> _refreshAll() async {
-    await Future.wait([
-      _viewModel.refresh(),
-      _deps.notifications.load(),
-    ]);
+    await Future.wait([_viewModel.refresh(), _deps.notifications.load()]);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    extendBody: true,
-    resizeToAvoidBottomInset: false,
-    body: AppBackground(
-      child: ListenableBuilder(
-        listenable: Listenable.merge([_viewModel, _campaigns]),
-        builder: (context, _) => switch (_viewModel.status) {
-          LoadStatus.loading => const LoadingView(),
-          LoadStatus.failed => LoadFailedView(
-            message: _viewModel.error,
-            onRetry: _viewModel.load,
+  Widget build(BuildContext context) => MainScreenBack(
+    onBack: _back,
+    child: Scaffold(
+      extendBody: true,
+      resizeToAvoidBottomInset: false,
+      body: AppBackground(
+        child: ListenableBuilder(
+          listenable: Listenable.merge([_viewModel, _campaigns]),
+          builder: (context, _) => ContentSwitcher(
+            loading: _viewModel.status == LoadStatus.loading,
+            skeleton: const CreatorDashboardSkeleton(),
+            builder: (context) => _viewModel.status == LoadStatus.failed
+                ? LoadFailedView(
+                    message: _viewModel.error,
+                    onRetry: _viewModel.load,
+                  )
+                : TabPager(
+                    controller: _pager,
+                    index: _tab.index,
+                    onSwiped: (page) => _select(CreatorTab.values[page]),
+                    children: [
+                      CreatorDashboardView(
+                        viewModel: _viewModel,
+                        campaigns: _campaigns,
+                        notifications: _deps.notifications,
+                        onRefresh: _refreshAll,
+                        onOpenBookings: _openBookings,
+                        onOpenCampaigns: _openCampaigns,
+                        onOpenCampaign: _openCampaign,
+                        onOpenNotification: _openNotification,
+                        onOpenProfile: () => _select(CreatorTab.profile),
+                        onSetup: _openSetup,
+                      ),
+                      CreatorCampaignsView(
+                        viewModel: _campaigns,
+                        onOpen: _openCampaign,
+                        onFinishProfile: _openSetup,
+                      ),
+                      CreatorBookingsView(viewModel: _viewModel),
+                      CreatorProfileView(
+                        viewModel: _viewModel,
+                        onSetup: _openSetup,
+                        onOpenApplications: () =>
+                            _openCampaigns(CampaignTab.applied),
+                        onOpenHistory: () => _openBookings(BookingTab.history),
+                      ),
+                    ],
+                  ),
           ),
-          LoadStatus.ready => TabPager(
-            controller: _pager,
-            index: _tab.index,
-            onSwiped: (page) => _select(CreatorTab.values[page]),
-            children: [
-              CreatorDashboardView(
-                viewModel: _viewModel,
-                campaigns: _campaigns,
-                notifications: _deps.notifications,
-                onRefresh: _refreshAll,
-                onOpenBookings: _openBookings,
-                onOpenCampaigns: _openCampaigns,
-                onOpenCampaign: _openCampaign,
-                onOpenNotification: _openNotification,
-                onOpenProfile: () => _select(CreatorTab.profile),
-                onSetup: _openSetup,
-              ),
-              CreatorCampaignsView(
-                viewModel: _campaigns,
-                onOpen: _openCampaign,
-                onFinishProfile: _openSetup,
-              ),
-              CreatorBookingsView(viewModel: _viewModel),
-              CreatorProfileView(
-                viewModel: _viewModel,
-                onSetup: _openSetup,
-                onOpenApplications: () => _openCampaigns(CampaignTab.applied),
-                onOpenHistory: () => _openBookings(BookingTab.history),
-              ),
-            ],
-          ),
-        },
+        ),
       ),
-    ),
-    bottomNavigationBar: AppNavBar(
-      items: _items,
-      selectedIndex: _tab.index,
-      onSelected: (index) => _select(CreatorTab.values[index]),
-      pager: _pager,
-      action: NavAction(
-        label: 'Create',
-        icon: Icons.add_rounded,
-        onTap: () {
-          if (_viewModel.status == LoadStatus.ready) {
-            showCreateSheet(
-              context,
-              _viewModel,
-              onFindCampaigns: () => _openCampaigns(CampaignTab.discover),
-            );
-          }
-        },
+      bottomNavigationBar: AppNavBar(
+        items: _items,
+        selectedIndex: _tab.index,
+        onSelected: (index) => _select(CreatorTab.values[index]),
+        pager: _pager,
+        action: NavAction(
+          label: 'Create',
+          icon: Icons.add_rounded,
+          onTap: () {
+            if (_viewModel.status == LoadStatus.ready) {
+              showCreateSheet(
+                context,
+                _viewModel,
+                onFindCampaigns: () => _openCampaigns(CampaignTab.discover),
+              );
+            }
+          },
+        ),
       ),
     ),
   );

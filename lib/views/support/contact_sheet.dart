@@ -7,10 +7,11 @@ import '../../models/support.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../widgets/form_sheet.dart';
 
+/// Topics `/contact` accepts, for when its list cannot be loaded.
 const _fallbackTopics = [
-  ContactTopic('general', 'General'),
-  ContactTopic('support', 'Support'),
-  ContactTopic('billing', 'Billing'),
+  ContactTopic('general', 'General question'),
+  ContactTopic('payments', 'Payments and refunds'),
+  ContactTopic('other', 'Something else'),
 ];
 
 /// Loads the business contact details and topics from `/contact`, then

@@ -62,10 +62,10 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = action.destructive ? AppColors.error : AppColors.primaryDeep;
+    final color = action.destructive ? context.colors.error : context.colors.accent;
     final background = action.destructive
-        ? AppColors.errorSoft
-        : AppColors.lavender;
+        ? context.colors.errorSoft
+        : context.colors.lavender;
     final style = ButtonStyle(
       backgroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled)
@@ -79,7 +79,7 @@ class _ActionButton extends StatelessWidget {
       ),
       overlayColor: WidgetStatePropertyAll(color.withValues(alpha: 0.1)),
       side: WidgetStatePropertyAll(
-        BorderSide(color: Colors.white.withValues(alpha: 0.9)),
+        BorderSide(color: context.colors.frame.withValues(alpha: 0.9)),
       ),
     );
     if (!labelled) {

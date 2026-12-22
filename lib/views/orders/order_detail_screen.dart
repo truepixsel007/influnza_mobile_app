@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
+import '../../core/network/api_logger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -21,7 +22,11 @@ import '../../widgets/glossy_icon.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/soft_card.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
+import '../../widgets/glass_sheet.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// One order, for the brand who placed it or the creator who received it.
 /// The buttons follow the `actions` the API sends, so they always match
@@ -234,7 +239,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 icon: Icon(
                   Icons.star_rounded,
                   size: 36,
-                  color: star <= rating ? const Color(0xFFF59E0B) : AppColors.disabled,
+                  color: star <= rating ? const Color(0xFFF59E0B) : context.colors.disabled,
                 ),
               ),
           ],
@@ -312,9 +317,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     try {
       final receipt = await _viewModel.receipt(paymentId);
       if (!mounted) return;
-      await showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
+      await showGlassSheet<void>(
+        context,
         builder: (sheetContext) => Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(
@@ -323,7 +327,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               Text('Receipt ${shortRef(receipt.title)}', style: sheetContext.text.headlineSmall),
               if (receipt.issuedAt case final at?)
-                Text(dateTime(at), style: sheetContext.text.bodyMedium.muted),
+                Text(dateTime(at), style: sheetContext.text.bodyMedium.muted(sheetContext)),
               const SizedBox(height: 14),
               for (final (label, amount) in receipt.lines)
                 _Row(label, money(amount)),
@@ -334,7 +338,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               const SizedBox(height: 8),
               Text(
                 'A payment receipt, not a tax invoice. GST is not charged.',
-                style: sheetContext.text.bodySmall.muted,
+                style: sheetContext.text.bodySmall.muted(sheetContext),
               ),
             ],
           ),
@@ -345,25 +349,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-  Future<bool> _confirm(String title, String message, String action) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Not now'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> _confirm(String title, String message, String action) => showConfirmDialog(
+ context,
+ icon: Icons.help_outline_rounded,
+ title: title,
+ message: message,
+ cancelLabel: 'Not now',
+ confirmLabel: action,
+);
 
   static String? _optional(String? _) => null;
 
@@ -375,6 +368,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     builder: (context, _) {
       final order = _viewModel.order;
       return Scaffold(
+        extendBody: true,
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           title: Text(order == null ? 'Order' : 'Order ${shortRef(order.reference)}'),
@@ -383,18 +377,30 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           child: SafeArea(
             bottom: false,
             child: ResponsiveBody(
-              child: switch (_viewModel.status) {
-                LoadStatus.loading => const LoadingView(),
-                LoadStatus.failed => LoadFailedView(
-                  title: 'Couldn’t load this order',
-                  message: _viewModel.error,
-                  onRetry: _viewModel.load,
+              child: ContentSwitcher(
+                loading: _viewModel.status == LoadStatus.loading,
+                skeleton: const SkeletonPage(
+                  children: [
+                    BoneCard(lines: 5),
+                    SizedBox(height: 22),
+                    Bone(share: 0.24, height: 18),
+                    SizedBox(height: 14),
+                    BoneRowsCard(count: 2),
+                  ],
                 ),
-                LoadStatus.ready => RefreshIndicator(
-                  onRefresh: _viewModel.load,
-                  child: _body(context, order!),
-                ),
-              },
+                builder: (context) => _viewModel.status == LoadStatus.failed
+                    ? LoadFailedView(
+                        title: 'Couldn’t load this order',
+                        message: _viewModel.error,
+                        onRetry: _viewModel.load,
+                      )
+                    : RefreshIndicator(
+                        onRefresh: ApiLogger.screens.onRefresh(
+                          _viewModel.load,
+                        ),
+                        child: _body(context, order!),
+                      ),
+              ),
             ),
           ),
         ),
@@ -406,7 +412,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget _body(BuildContext context, Order order) {
     final (icon, tone) = serviceVisual(order.type);
     final dispute = _viewModel.dispute;
-    return ListView(
+    return EntranceList(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         SoftCard(
@@ -424,7 +430,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         Text(order.serviceTitle, style: context.text.titleMedium),
                         Text(
                           _isCreator ? order.brandName : order.creatorName,
-                          style: context.text.bodySmall.muted,
+                          style: context.text.bodySmall.muted(context),
                         ),
                       ],
                     ),
@@ -489,7 +495,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ),
                     if (draft.note case final note?) ...[
                       const SizedBox(height: 4),
-                      Text(note, style: context.text.bodyMedium.muted),
+                      Text(note, style: context.text.bodyMedium.muted(context)),
                     ],
                     if (draft.url case final url?) _LinkRow(url, onOpen: _open),
                     for (final file in draft.files)
@@ -539,7 +545,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Text(message.author, style: context.text.labelLarge),
                   Text(message.text, style: context.text.bodyMedium),
                   if (message.at case final at?)
-                    Text(timeAgo(at), style: context.text.bodySmall.muted),
+                    Text(timeAgo(at), style: context.text.bodySmall.muted(context)),
                 ],
                 if (dispute.resolution case final resolution?) ...[
                   const SizedBox(height: 8),
@@ -572,12 +578,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             children: [
                               Text(event.label, style: context.text.labelLarge),
                               if (event.note case final note?)
-                                Text(note, style: context.text.bodySmall.muted),
+                                Text(note, style: context.text.bodySmall.muted(context)),
                             ],
                           ),
                         ),
                         if (event.at case final at?)
-                          Text(shortDate(at), style: context.text.bodySmall.muted),
+                          Text(shortDate(at), style: context.text.bodySmall.muted(context)),
                       ],
                     ),
                   ),
@@ -610,6 +616,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
           ],
         ),
+        const BottomBarSpace(),
       ],
     );
   }
@@ -703,7 +710,7 @@ class _Row extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: context.text.bodyMedium.muted)),
+        Expanded(child: Text(label, style: context.text.bodyMedium.muted(context))),
         Text(value, style: strong ? context.text.titleMedium : context.text.titleSmall),
       ],
     ),

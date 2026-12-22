@@ -30,7 +30,7 @@ class _ExpandableTextState extends State<ExpandableText> {
     builder: (context, constraints) {
       final style = DefaultTextStyle.of(context).style.merge(widget.style);
       final link = style
-          .copyWith(color: AppColors.primaryDeep)
+          .copyWith(color: context.colors.accent)
           .weight(FontWeight.w700);
       TextPainter layout(TextSpan span) => TextPainter(
         text: span,

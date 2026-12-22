@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/navigation/app_navigation.dart';
+import '../../core/network/api_logger.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/campaign.dart';
@@ -12,9 +13,12 @@ import '../../widgets/campaign_widgets.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/soft_card.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import 'apply_sheet.dart';
 import 'creator_campaign_widgets.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// One campaign, with the apply button or the creator's application. Loads
 /// the campaign when it is not in the feed, as from a notification.
@@ -63,24 +67,15 @@ class _CreatorCampaignScreenState extends State<CreatorCampaignScreen> {
   }
 
   Future<void> _withdraw(CampaignApplication application) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Withdraw your application?'),
-        content: const Text('The brand will no longer see it.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Withdraw'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    final confirmed = await showConfirmDialog(
+ context,
+ icon: Icons.undo_rounded,
+ title: 'Withdraw your application?',
+ message: 'The brand will no longer see it.',
+ cancelLabel: 'Keep it',
+ confirmLabel: 'Withdraw',
+);
+    if (!confirmed || !mounted) return;
     final error = await _viewModel.withdraw(application);
     if (mounted) context.showMessage(error ?? 'Application withdrawn.');
   }
@@ -92,6 +87,7 @@ class _CreatorCampaignScreenState extends State<CreatorCampaignScreen> {
       final campaign = _viewModel.campaign(widget.campaignId);
       final application = _viewModel.applicationFor(widget.campaignId);
       return Scaffold(
+        extendBody: true,
         extendBodyBehindAppBar: true,
         appBar: AppBar(
           title: const Text('Campaign'),
@@ -116,15 +112,25 @@ class _CreatorCampaignScreenState extends State<CreatorCampaignScreen> {
 
   Widget _body(Campaign? campaign, CampaignApplication? application) {
     if (campaign == null) {
-      if (_loading) return const LoadingView();
+      if (_loading) {
+        return const SkeletonPage(
+        children: [
+          BoneCard(lines: 4),
+          SizedBox(height: 22),
+          Bone(share: 0.4, height: 18),
+          SizedBox(height: 14),
+          BoneRowsCard(),
+        ],
+      );
+      }
       return LoadFailedView(
         message: _error ?? 'This campaign is no longer available.',
         onRetry: _load,
       );
     }
     return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
+      onRefresh: ApiLogger.screens.onRefresh(_load),
+      child: EntranceList(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
@@ -151,6 +157,7 @@ class _CreatorCampaignScreenState extends State<CreatorCampaignScreen> {
             const SectionHeader('How it works'),
             const _Steps(),
           ],
+          const BottomBarSpace(),
         ],
       ),
     );
@@ -198,7 +205,7 @@ class _SentApplication extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Sent ${timeAgo(application.appliedAt).toLowerCase()}',
-                  style: context.text.bodyMedium.muted,
+                  style: context.text.bodyMedium.muted(context),
                 ),
               ),
               ApplicationStatusPill(application.status),
@@ -315,7 +322,7 @@ class _Steps extends StatelessWidget {
                   children: [
                     Text(title, style: context.text.titleMedium),
                     const SizedBox(height: 1),
-                    Text(body, style: context.text.bodyMedium.muted),
+                    Text(body, style: context.text.bodyMedium.muted(context)),
                   ],
                 ),
               ),

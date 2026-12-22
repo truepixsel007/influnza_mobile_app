@@ -8,6 +8,7 @@ import 'package:influnza_app/models/order.dart';
 import 'package:influnza_app/models/user_role.dart';
 import 'package:influnza_app/views/auth/otp_verification_screen.dart';
 import 'package:influnza_app/views/auth/phone_login_screen.dart';
+import 'package:influnza_app/views/auth/sign_up_screen.dart';
 import 'package:influnza_app/views/buyer/buyer_home_screen.dart';
 import 'package:influnza_app/views/creator/creator_home_screen.dart';
 import 'package:influnza_app/views/onboarding/onboarding_screen.dart';
@@ -143,30 +144,100 @@ void main() {
     });
   }
 
-  testWidgets('a new creator account opens setup', (tester) async {
+  /// Every number gets a code, and this one has no account.
+  FakeBackend newNumberBackend() => FakeBackend()
+    ..on('POST /auth/login', (_) => {'otp': {'devCode': '111111'}})
+    ..on('POST /auth/verify-otp', (_) => {'signup': {'signupToken': 'pass-1'}});
+
+  Future<void> reachSignUp(WidgetTester tester) async {
+    await tester.enterText(find.byType(TextField), '62395 94641');
+    await _tapText(tester, 'Send OTP');
+    await tester.enterText(find.byType(TextField), '111111');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.textContaining('One more step'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignUpScreen), findsOneWidget);
+    expect(find.text('+91 62395 94641 is verified'), findsOneWidget);
+  }
+
+  testWidgets('a new creator verifies, signs up and opens setup', (tester) async {
     _useScreen(tester, const Size(390, 844));
-    final backend = FakeBackend();
-    backend
-      ..on('POST /auth/register', (_) => const Reply(201, {'otp': {'devCode': '111111'}}))
-      ..on('POST /auth/verify-otp', (_) => {'accessToken': 'a', 'user': userJson('creator')})
+    final backend = newNumberBackend()
+      ..on('POST /auth/complete-signup', (_) => {'accessToken': 'a', 'user': userJson('creator')})
       ..on('GET /creators/me', (_) => profileJson(status: 'draft', listed: false))
       ..on('GET /instagram/status', (_) => {'connected': false})
       ..on('GET /payouts/account', (_) => const Reply(404, null));
-    await _pumpScreen(tester, const PhoneLoginScreen(), backend: backend);
+    final deps = await _pumpScreen(tester, const PhoneLoginScreen(), backend: backend);
+    await reachSignUp(tester);
+    expect(deps.session.isSignedIn, isFalse);
 
-    await _tapText(tester, 'New to INFLUNZA? Create an account');
-    await tester.enterText(find.byType(TextField).first, 'Asha Kaur');
-    await tester.enterText(find.byType(TextField).last, '9876543210');
+    await _tapText(tester, 'Create account');
+    expect(find.text('Enter your name.'), findsOneWidget);
+    expect(backend.calls('POST /auth/complete-signup'), isEmpty);
+
+    await tester.enterText(find.byType(TextField), ' Asha Kaur ');
     await _tapText(tester, 'Create account');
     expect(
-      backend.bodyOf(backend.calls('POST /auth/register').single),
-      {'role': 'creator', 'name': 'Asha Kaur', 'phone': '+919876543210'},
+      backend.bodyOf(backend.calls('POST /auth/complete-signup').single),
+      {'signupToken': 'pass-1', 'role': 'creator', 'name': 'Asha Kaur'},
     );
-
-    await tester.enterText(find.byType(TextField), '111111');
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle();
+    expect(deps.session.isSignedIn, isTrue);
     expect(find.byType(CreatorSetupScreen), findsOneWidget);
+  });
+
+  testWidgets('a new number can pick Brand on the sign-up screen', (tester) async {
+    _useScreen(tester, const Size(390, 844));
+    final backend = newNumberBackend()
+      ..on('POST /auth/complete-signup', (_) => {'accessToken': 'a', 'user': userJson('buyer')});
+    await _pumpScreen(tester, const PhoneLoginScreen(), backend: backend);
+    await reachSignUp(tester);
+
+    await _tapText(tester, 'Brand');
+    await tester.enterText(find.byType(TextField), 'Chai Co');
+    await _tapText(tester, 'Create account');
+    expect(
+      backend.bodyOf(backend.calls('POST /auth/complete-signup').single)['role'],
+      'buyer',
+    );
+    expect(find.byType(BuyerHomeScreen), findsOneWidget);
+  });
+
+  testWidgets('an expired sign-up goes back for a new code, number kept', (
+    tester,
+  ) async {
+    _useScreen(tester, const Size(390, 844));
+    final backend = newNumberBackend()
+      ..on('POST /auth/complete-signup', (_) => Reply.error(
+        401,
+        'SIGNUP_SESSION_INVALID',
+        'Your sign-up session has expired.',
+      ));
+    await _pumpScreen(tester, const PhoneLoginScreen(), backend: backend);
+    await reachSignUp(tester);
+    await tester.enterText(find.byType(TextField), 'Asha Kaur');
+    await _tapText(tester, 'Create account');
+    expect(find.text('Your sign-up session has expired.'), findsOneWidget);
+    expect(find.text('Create account'), findsNothing);
+
+    await _tapText(tester, 'Get a new code');
+    expect(find.byType(PhoneLoginScreen), findsOneWidget);
+    expect(find.text('62395 94641'), findsOneWidget);
+  });
+
+  testWidgets('a suspended account sees why no code was sent', (tester) async {
+    _useScreen(tester, const Size(390, 844));
+    final backend = FakeBackend()
+      ..on('POST /auth/login', (_) => Reply.error(
+        403,
+        'ACCOUNT_SUSPENDED',
+        'Your account is suspended.',
+      ));
+    await _pumpScreen(tester, const PhoneLoginScreen(), backend: backend);
+    await tester.enterText(find.byType(TextField), '9876543210');
+    await _tapText(tester, 'Send OTP');
+    expect(find.text('Your account is suspended.'), findsOneWidget);
+    expect(find.byType(OtpVerificationScreen), findsNothing);
   });
 
   testWidgets('guests browse creators and are asked to sign in to add to cart', (
@@ -288,6 +359,7 @@ void main() {
         for (final (screen, role, tabs) in <(Widget, String?, List<String>)>[
           (const OnboardingScreen(), null, []),
           (const PhoneLoginScreen(), null, []),
+          (const SignUpScreen(phone: '9876543210', signupToken: 'x'), null, []),
           (const CreatorHomeScreen(), 'creator', ['Campaigns', 'Bookings', 'Profile']),
           (const BuyerHomeScreen(), 'buyer', ['Campaigns', 'Cart', 'Profile']),
         ]) {

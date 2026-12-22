@@ -7,6 +7,7 @@ import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/auth_service.dart';
 import '../../viewmodels/login_view_model.dart';
 import '../../viewmodels/otp_view_model.dart';
 import '../../widgets/app_background.dart';
@@ -14,6 +15,7 @@ import '../../widgets/gradient_button.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/status_widgets.dart';
 import 'after_sign_in.dart';
+import 'sign_up_screen.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
   const OtpVerificationScreen({super.key, required this.sent});
@@ -52,16 +54,29 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     }
     HapticFeedback.mediumImpact();
     _focusNode.unfocus();
-    final user = _viewModel.user!;
-    final dependencies = AppScope.of(context);
-    dependencies.session.signIn(user);
+    final result = _viewModel.result!;
+    if (result is SignedIn) AppScope.of(context).session.signIn(result.user);
     // Leaves the success state on screen long enough to be read.
     await Future<void>.delayed(const Duration(milliseconds: 1100));
     if (!mounted) return;
-    if (user.role != widget.sent.role && !_viewModel.isNewAccount) {
-      context.showMessage('Signed in to your ${user.role.label.toLowerCase()} account.');
+    switch (result) {
+      case SignedIn(:final user):
+        if (user.role != widget.sent.role) {
+          context.showMessage(
+            'Signed in to your ${user.role.label.toLowerCase()} account.',
+          );
+        }
+        context.resetTo(homeFor(user));
+      case SignUpNeeded(:final signupToken):
+        // Takes this screen's place, so back leads to the phone number.
+        context.replaceWith(
+          SignUpScreen(
+            phone: widget.sent.phone,
+            signupToken: signupToken,
+            initialRole: widget.sent.role,
+          ),
+        );
     }
-    context.resetTo(homeFor(user, isNewAccount: _viewModel.isNewAccount));
   }
 
   Future<void> _resend() async {
@@ -98,11 +113,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     const SizedBox(height: 8),
                     Text(
                       succeeded
-                          ? 'You’re signed in. Setting up your account…'
+                          ? _viewModel.result is SignUpNeeded
+                                ? 'One more step to create your account…'
+                                : 'You’re signed in. Opening your account…'
                           : 'We sent a 6-digit code to\n'
                                 '+91 ${phone.substring(0, 5)} ${phone.substring(5)}',
                       textAlign: TextAlign.center,
-                      style: context.text.bodyLarge.muted.copyWith(
+                      style: context.text.bodyLarge.muted(context).copyWith(
                         fontSize: 15,
                       ),
                     ),
@@ -182,7 +199,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         child: seconds > 0
             ? Text(
                 'Resend code in 0:${seconds.toString().padLeft(2, '0')}',
-                style: context.text.bodyMedium.muted,
+                style: context.text.bodyMedium.muted(context),
               )
             : TextButton(
                 onPressed: _viewModel.canResend ? _resend : null,
@@ -205,7 +222,7 @@ class _StatusEmblem extends StatelessWidget {
       OtpStatus.success => (Icons.check_rounded, IconTone.green.colors),
       OtpStatus.error => (
         Icons.priority_high_rounded,
-        const [Color(0xFFFF9BB3), AppColors.error],
+        const [Color(0xFFFF9BB3), AppColors.errorDeep],
       ),
       _ => (Icons.sms_rounded, IconTone.purple.colors),
     };
@@ -323,11 +340,11 @@ class _CodeField extends StatelessWidget {
         focusNode.hasFocus &&
         index == math.min(text.length, OtpViewModel.codeLength - 1);
     final (border, fill) = switch (status) {
-      OtpStatus.error => (AppColors.error, AppColors.errorSoft),
-      OtpStatus.success => (AppColors.success, AppColors.successSoft),
-      _ when active => (AppColors.primary, Colors.white),
-      _ when filled => (const Color(0xFFC9B2FA), AppColors.lavender),
-      _ => (AppColors.outline, AppColors.background),
+      OtpStatus.error => (context.colors.error, context.colors.errorSoft),
+      OtpStatus.success => (context.colors.success, context.colors.successSoft),
+      _ when active => (AppColors.primary, context.colors.card),
+      _ when filled => (AppColors.primary.withValues(alpha: 0.45), context.colors.lavender),
+      _ => (context.colors.outline, context.colors.field),
     };
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -341,9 +358,9 @@ class _CodeField extends StatelessWidget {
         filled ? text[index] : '',
         style: context.text.headlineSmall?.copyWith(
           color: switch (status) {
-            OtpStatus.error => AppColors.error,
-            OtpStatus.success => AppColors.success,
-            _ => AppColors.ink,
+            OtpStatus.error => context.colors.error,
+            OtpStatus.success => context.colors.success,
+            _ => context.colors.ink,
           },
         ),
       ),

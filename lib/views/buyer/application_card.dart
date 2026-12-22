@@ -15,6 +15,7 @@ import '../../widgets/gradient_button.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/status_widgets.dart';
 import 'creator_profile_tabs.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// A creator's application as the brand reviews it. The creator stays masked
 /// until hired and paid.
@@ -56,28 +57,17 @@ class ApplicationCard extends StatelessWidget {
 
   Future<void> _hire(BuildContext context) async {
     final navigator = Navigator.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Hire $_name?'),
-        content: Text(
-          'You’ll pay the booking amount now to hire this creator at '
-          '${money(application.offer.pricePaise)} plus the platform fee. '
-          'Their name and handle are shared once paid.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Not now'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Continue to pay'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
+    final confirmed = await showConfirmDialog(
+ context,
+ icon: Icons.handshake_rounded,
+ title: 'Hire $_name?',
+ message: 'You’ll pay the booking amount now to hire this creator at '
+'${money(application.offer.pricePaise)} plus the platform fee. '
+'Their name and handle are shared once paid.',
+ cancelLabel: 'Not now',
+ confirmLabel: 'Continue to pay',
+);
+    if (!confirmed) return;
     try {
       final result = await viewModel.hire(application);
       if (!navigator.mounted) return;
@@ -143,7 +133,7 @@ class ApplicationCard extends StatelessWidget {
                                 creator.location,
                               timeAgo(application.appliedAt),
                             ].join(' · '),
-                            style: context.text.bodySmall.muted,
+                            style: context.text.bodySmall.muted(context),
                           ),
                         ],
                       ),

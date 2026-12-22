@@ -5,6 +5,7 @@ import '../../models/campaign.dart';
 import '../../viewmodels/creator_campaigns_view_model.dart';
 import '../../widgets/campaign_widgets.dart';
 import '../../widgets/gradient_button.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/status_widgets.dart';
 import 'apply_sheet.dart';
 
@@ -24,9 +25,12 @@ class SaveCampaignButton extends StatelessWidget {
     return IconButton(
       tooltip: saved ? 'Remove from saved' : 'Save campaign',
       onPressed: () => viewModel.toggleSaved(campaignId),
-      icon: Icon(
-        saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-        color: saved ? AppColors.primaryDeep : AppColors.muted,
+      icon: PopSwitcher(
+        child: Icon(
+          saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+          key: ValueKey(saved),
+          color: saved ? context.colors.accent : context.colors.muted,
+        ),
       ),
     );
   }
@@ -41,11 +45,11 @@ class StepIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 32,
     height: 32,
-    decoration: const BoxDecoration(
-      color: AppColors.lavender,
+    decoration: BoxDecoration(
+      color: context.colors.lavender,
       shape: BoxShape.circle,
     ),
-    child: Icon(icon, size: 18, color: AppColors.primaryDeep),
+    child: Icon(icon, size: 18, color: context.colors.accent),
   );
 }
 

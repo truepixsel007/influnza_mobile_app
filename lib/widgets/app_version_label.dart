@@ -36,7 +36,7 @@ class AppVersionLabel extends StatelessWidget {
         child: Text(
           label ?? '',
           textAlign: TextAlign.center,
-          style: context.text.labelSmall.muted,
+          style: context.text.labelSmall.muted(context),
         ),
       );
     },

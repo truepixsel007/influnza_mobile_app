@@ -1,6 +1,6 @@
 plugins {
     id("com.android.application")
-    id("kotlin-android")
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -11,12 +11,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     defaultConfig {
@@ -36,6 +32,28 @@ android {
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+// Keeps the release APK small. Flutter's own code is most of it, stored once
+// for each kind of processor.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        // Only emulators on Intel computers and a few Chromebooks need this.
+        variant.packaging.jniLibs.excludes.add("lib/x86_64/**")
+
+        // Compress the native code, which Android unpacks when installing.
+        // Not for a Play Store bundle: Play makes its own small downloads.
+        val buildsApk = gradle.startParameter.taskNames.any {
+            it.contains("assemble", ignoreCase = true)
+        }
+        if (buildsApk) variant.packaging.jniLibs.useLegacyPackaging.set(true)
     }
 }
 

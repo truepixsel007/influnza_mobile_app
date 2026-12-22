@@ -14,6 +14,7 @@ import '../../widgets/gradient_button.dart';
 import '../../widgets/hero_carousel.dart';
 import '../../widgets/status_widgets.dart';
 import '../auth/phone_login_screen.dart';
+import '../../widgets/glass_panel.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -38,67 +39,84 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     curve: Curves.easeOutCubic,
   );
 
+  void _previous() => _controller.previousPage(
+    duration: const Duration(milliseconds: 420),
+    curve: Curves.easeOutCubic,
+  );
+
+  /// Opens over this screen, so back returns here.
   void _openLogin(UserRole role) =>
-      context.replaceWith(PhoneLoginScreen(initialRole: role));
+      context.push<void>(PhoneLoginScreen(initialRole: role));
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: AppBackground(
-      child: SafeArea(
-        child: ResponsiveBody(
-          maxWidth: 520,
-          child: ListenableBuilder(
-            listenable: _viewModel,
-            builder: (context, _) => Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 8, 10, 0),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: BrandLockup(
-                          tagline: 'Connect. Collaborate. Influence.',
-                          markSize: 40,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => _openLogin(UserRole.creator),
-                        child: const Text('Skip'),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: PageView.builder(
-                    controller: _controller,
-                    itemCount: OnboardingViewModel.pages.length,
-                    onPageChanged: _viewModel.showPage,
-                    itemBuilder: (context, index) =>
-                        _OnboardingPageView(index: index),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                PageDots(
-                  count: OnboardingViewModel.pages.length,
-                  index: _viewModel.index,
-                ),
-                const SizedBox(height: 18),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.bottomCenter,
-                    child: _viewModel.isLast
-                        ? _buildRoleButtons()
-                        : GradientButton(
-                            label: 'Next',
-                            trailingIcon: Icons.arrow_forward_rounded,
-                            onPressed: _next,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _viewModel,
+    // Back steps through the pages, and leaves only from the first.
+    builder: (context, child) => PopScope(
+      canPop: _viewModel.index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _previous();
+      },
+      child: child!,
+    ),
+    child: Scaffold(
+      body: AppBackground(
+        child: SafeArea(
+          child: ResponsiveBody(
+            maxWidth: 520,
+            child: ListenableBuilder(
+              listenable: _viewModel,
+              builder: (context, _) => Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 8, 10, 0),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: BrandLockup(
+                            tagline: 'Connect. Collaborate. Influence.',
+                            markSize: 40,
                           ),
+                        ),
+                        TextButton(
+                          onPressed: () => _openLogin(UserRole.creator),
+                          child: const Text('Skip'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _controller,
+                      itemCount: OnboardingViewModel.pages.length,
+                      onPageChanged: _viewModel.showPage,
+                      itemBuilder: (context, index) =>
+                          _OnboardingPageView(index: index),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  PageDots(
+                    count: OnboardingViewModel.pages.length,
+                    index: _viewModel.index,
+                  ),
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.bottomCenter,
+                      child: _viewModel.isLast
+                          ? _buildRoleButtons()
+                          : GradientButton(
+                              label: 'Next',
+                              trailingIcon: Icons.arrow_forward_rounded,
+                              onPressed: _next,
+                            ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -119,7 +137,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: OutlinedButton(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(56),
-            foregroundColor: AppColors.primaryDeep,
+            foregroundColor: context.colors.accent,
             textStyle: AppTypography.style(size: 16.5, weight: FontWeight.w700),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
@@ -178,13 +196,10 @@ class _OnboardingPageView extends StatelessWidget {
                     alignment: Alignment.bottomCenter,
                     widthFactor: 1,
                     heightFactor: 0.86,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: AppColors.heroGradient,
-                        borderRadius: BorderRadius.circular(48),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: AppShadows.soft,
-                      ),
+                    child: GlassPanel(
+                      borderRadius: BorderRadius.circular(48),
+                      gradient: context.colors.heroGradient,
+                      child: const SizedBox.expand(),
                     ),
                   ),
                   ClipRRect(
@@ -213,7 +228,7 @@ class _OnboardingPageView extends StatelessWidget {
             Text(
               page.body,
               textAlign: TextAlign.center,
-              style: context.text.bodyLarge.muted,
+              style: context.text.bodyLarge.muted(context),
             ),
             const SizedBox(height: 18),
             Row(

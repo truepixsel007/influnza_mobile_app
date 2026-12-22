@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart' show setEquals;
+
 import '../core/network/json.dart';
 import 'catalog.dart';
+import 'creator_listing.dart' show engagementFrom;
 import 'social_platform.dart';
 
 /// Where the creator's profile is in admin review.
@@ -132,9 +135,14 @@ class CreatorProfile {
         'instagram.followersCount',
         'followersClaimed',
       ]),
-      engagementRate: json.decimal(['engagementRate', 'instagram.engagementRate']),
-      rating: json.decimal(['rating', 'averageRating', 'ratingAverage']),
-      reviewCount: json.whole(['reviewCount', 'ratingCount']),
+      engagementRate: engagementFrom(json),
+      rating: json.decimal([
+        'rating.average',
+        'rating',
+        'averageRating',
+        'ratingAverage',
+      ]),
+      reviewCount: json.whole(['rating.count', 'reviewCount', 'ratingCount']),
       checklist: ChecklistItem.listFrom(
         root.pick(['checklist', 'completion', 'completion.items']) ??
             json.pick(['checklist', 'completion']),
@@ -190,17 +198,37 @@ class CreatorProfile {
 
 /// What a creator edits with `PUT /creators/me`. Only set fields are sent.
 class ProfileUpdate {
-  const ProfileUpdate({this.bio, this.nicheIds, this.city, this.state, this.languages});
+  const ProfileUpdate({this.bio, this.niches, this.city, this.state, this.languages});
 
   final String? bio;
-  final List<String>? nicheIds;
+
+  /// From the catalog, which has the ids the API needs. Niches on a profile
+  /// can come without one.
+  final List<Niche>? niches;
   final String? city;
   final String? state;
   final List<String>? languages;
 
+  bool get isEmpty => toJson().isEmpty;
+
+  /// Only the fields that differ from [saved]. Any edit marks an approved
+  /// profile as changed for the admins, so untouched fields are left out.
+  ProfileUpdate changesFrom(CreatorProfile? saved) {
+    if (saved == null) return this;
+    bool differs<T>(List<T>? now, List<T> before) =>
+        now != null && !setEquals(now.toSet(), before.toSet());
+    return ProfileUpdate(
+      bio: bio == saved.bio.trim() ? null : bio,
+      niches: differs(niches, saved.niches) ? niches : null,
+      city: city == saved.city.trim() ? null : city,
+      state: state == saved.state ? null : state,
+      languages: differs(languages, saved.languages) ? languages : null,
+    );
+  }
+
   Json toJson() => {
     'bio': ?bio,
-    'nicheIds': ?nicheIds,
+    'nicheIds': ?niches?.map((n) => n.id).toList(),
     'city': ?city,
     'state': ?state,
     'languages': ?languages,

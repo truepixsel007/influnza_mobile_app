@@ -28,7 +28,7 @@ class BrandMonogram extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: tone.soft,
+          color: tone.soft(context.colors),
           borderRadius: BorderRadius.circular(size * 0.32),
         ),
         child: Text(
@@ -37,7 +37,7 @@ class BrandMonogram extends StatelessWidget {
           style: AppTypography.style(
             size: size * 0.44,
             weight: FontWeight.w800,
-            color: Color.lerp(tone.colors.last, AppColors.ink, 0.35),
+            color: Color.lerp(tone.colors.last, context.colors.ink, 0.35),
           ),
         ),
       ),
@@ -70,7 +70,7 @@ class CampaignByline extends StatelessWidget {
             const SizedBox(height: 1),
             Text(
               '${campaign.category.name} · ${timeAgo(campaign.postedAt)}',
-              style: context.text.bodySmall.muted,
+              style: context.text.bodySmall.muted(context),
             ),
           ],
         ),
@@ -117,12 +117,20 @@ class CampaignFact extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 16, color: AppColors.primaryDeep),
+      Icon(icon, size: 16, color: context.colors.accent),
       const SizedBox(width: 5),
       Flexible(child: Text(label, style: context.text.labelMedium)),
     ],
   );
 }
+
+/// How many applied, or how many wait for an answer when the API sends only
+/// that. Null when it says neither.
+String? applicantsLabel(Campaign campaign) => switch (campaign) {
+  Campaign(:final applicants?) => applicantCount(applicants),
+  Campaign(:final awaitingDecision?) => '$awaitingDecision to review',
+  _ => null,
+};
 
 String applicantCount(int count) =>
     count == 1 ? '1 applicant' : '$count applicants';
@@ -167,7 +175,7 @@ class CampaignCard extends StatelessWidget {
             campaign.description,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.text.bodySmall.muted,
+            style: context.text.bodySmall.muted(context),
           ),
           const SizedBox(height: 8),
           CampaignTags(campaign),
@@ -181,13 +189,15 @@ class CampaignCard extends StatelessWidget {
                     Text(
                       moneyRange(campaign.budgetMinPaise, campaign.budgetMaxPaise),
                       style: context.text.titleMedium?.copyWith(
-                        color: AppColors.primaryDeep,
+                        color: context.colors.accent,
                       ),
                     ),
                     Text(
-                      '${campaignDeadlineLabel(campaign)} · '
-                      '${applicantCount(campaign.applicants)}',
-                      style: context.text.bodySmall.muted,
+                      [
+                        campaignDeadlineLabel(campaign),
+                        ?applicantsLabel(campaign),
+                      ].join(' · '),
+                      style: context.text.bodySmall.muted(context),
                     ),
                   ],
                 ),
@@ -234,7 +244,7 @@ class CampaignBriefCard extends StatelessWidget {
           ExpandableText(
             campaign.description,
             lines: descriptionLines,
-            style: context.text.bodyMedium.muted,
+            style: context.text.bodyMedium.muted(context),
           ),
           const SizedBox(height: 10),
           CampaignTags(campaign),
@@ -266,8 +276,12 @@ class CampaignBriefCard extends StatelessWidget {
               const SizedBox(width: 12),
               _detail(
                 context,
-                '${campaign.applicants}',
-                campaign.applicants == 1 ? 'Applicant' : 'Applicants',
+                '${campaign.applicants ?? campaign.awaitingDecision ?? '—'}',
+                campaign.applicants == null && campaign.awaitingDecision != null
+                    ? 'To review'
+                    : campaign.applicants == 1
+                    ? 'Applicant'
+                    : 'Applicants',
               ),
             ],
           ),
@@ -285,7 +299,7 @@ class CampaignBriefCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(value, style: context.text.titleMedium),
           ),
-          Text(label, style: context.text.bodySmall.muted),
+          Text(label, style: context.text.bodySmall.muted(context)),
         ],
       ),
     ),
@@ -351,7 +365,7 @@ class OfferSummary extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     decoration: BoxDecoration(
-      color: const Color(0xFFF9F5FF),
+      color: context.colors.field,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
@@ -377,7 +391,7 @@ class OfferSummary extends StatelessWidget {
           children: [
             Text(value, style: context.text.titleMedium),
             const SizedBox(height: 1),
-            Text(label, style: context.text.bodySmall.muted),
+            Text(label, style: context.text.bodySmall.muted(context)),
           ],
         ),
       );

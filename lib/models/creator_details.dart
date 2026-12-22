@@ -15,12 +15,14 @@ class PortfolioItem {
   });
 
   factory PortfolioItem.fromJson(Json json, CreatorAvatar art) {
-    final kind = json.text(['mediaType', 'media_type', 'type']).toLowerCase();
+    // A Reel is mediaType VIDEO and mediaProductType REELS.
+    final kind = [
+      json.text(['mediaProductType']),
+      json.text(['mediaType', 'media_type', 'type']),
+    ].join(' ').toLowerCase();
     return PortfolioItem(
       type: kind.contains('video') || kind.contains('reel')
           ? ServiceType.reel
-          : kind.contains('carousel')
-          ? ServiceType.post
           : ServiceType.post,
       likes: json.whole(['likeCount', 'like_count', 'likes']),
       comments: json.whole(['commentsCount', 'comments_count', 'comments']),
@@ -50,6 +52,7 @@ class CreatorReview {
 
   factory CreatorReview.fromJson(Json json) => CreatorReview(
     brand: json.text([
+      'brand',
       'brandName',
       'brand.name',
       'author',
@@ -83,8 +86,14 @@ class ReviewPage {
     final reviews = listOf(body, ['reviews']).map(CreatorReview.fromJson).toList();
     return ReviewPage(
       reviews: reviews,
-      average: summary.decimal(['average', 'averageRating', 'rating']),
-      count: summary.whole(['count', 'total', 'reviewCount'], reviews.length),
+      average: summary.decimal(['rating.average', 'average', 'averageRating', 'rating']),
+      count: summary.whole([
+        'rating.count',
+        'count',
+        'total',
+        'reviewCount',
+        'pagination.total',
+      ], reviews.length),
       breakdown: {
         for (final MapEntry(:key, :value) in (breakdownJson ?? const {}).entries)
           if (int.tryParse(key) case final stars?) stars: asInt(value) ?? 0,
@@ -128,6 +137,7 @@ class CreatorDetails {
         .toList()
       ..sort((a, b) => a.pricePaise.compareTo(b.pricePaise));
     final posts = json.objects([
+      'recentMedia',
       'recentPosts',
       'posts',
       'media',

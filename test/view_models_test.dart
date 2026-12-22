@@ -5,6 +5,7 @@ import 'package:influnza_app/models/campaign_application.dart';
 import 'package:influnza_app/models/catalog.dart';
 import 'package:influnza_app/models/order.dart';
 import 'package:influnza_app/models/user_role.dart';
+import 'package:influnza_app/services/auth_service.dart';
 import 'package:influnza_app/viewmodels/base_view_model.dart';
 import 'package:influnza_app/viewmodels/buyer_campaigns_view_model.dart';
 import 'package:influnza_app/viewmodels/buyer_view_model.dart';
@@ -56,7 +57,7 @@ void main() {
     expect(otp.error, 'That code is wrong.');
     otp.updateCode('123456');
     expect(await otp.verify(), isTrue);
-    expect(otp.user!.role, UserRole.creator);
+    expect((otp.result! as SignedIn).user.role, UserRole.creator);
   });
 
   test('a creator accepts a request and it moves to Active', () async {

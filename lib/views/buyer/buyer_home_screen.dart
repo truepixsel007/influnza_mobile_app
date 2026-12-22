@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
+import '../../core/network/api_logger.dart';
 import '../../models/app_notification.dart';
 import '../../models/campaign.dart';
 import '../../models/catalog.dart';
@@ -12,6 +13,8 @@ import '../../viewmodels/buyer_campaigns_view_model.dart';
 import '../../viewmodels/buyer_view_model.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_nav_bar.dart';
+import '../../widgets/main_screen_back.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/status_widgets.dart';
 import '../../widgets/success_sheet.dart';
 import '../../widgets/tab_pager.dart';
@@ -44,9 +47,14 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     _deps.catalog,
     _deps.orders,
     isSignedIn: () => _deps.session.isSignedIn,
+    userId: _deps.session.user?.id,
   )..load();
-  late final _campaigns = BuyerCampaignsViewModel(_deps.campaigns, _deps.payments);
+  late final _campaigns = BuyerCampaignsViewModel(
+    _deps.campaigns,
+    _deps.payments,
+  );
   BuyerTab _tab = BuyerTab.home;
+  final _history = TabHistory(BuyerTab.home);
   final _pager = PageController();
   CampaignSection _section = CampaignSection.requirements;
 
@@ -97,8 +105,23 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
   }
 
   void _select(BuyerTab tab) {
+    _history.moved(from: _tab, to: tab);
+    _show(tab);
+  }
+
+  /// Back to the tab the user came from. False on Home.
+  bool _back() {
+    final previous = _history.before(_tab);
+    if (previous == null) return false;
+    _history.wentBack();
+    _show(previous);
+    return true;
+  }
+
+  void _show(BuyerTab tab) {
     FocusScope.of(context).unfocus();
     setState(() => _tab = tab);
+    ApiLogger.screens.tab(tab == BuyerTab.home ? null : tab.name);
   }
 
   void _searchNiche(Niche? niche) {
@@ -140,7 +163,8 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     await context.push<void>(
       OrderDetailScreen(
         orderId: id,
-        initial: initial ?? _viewModel.orders.where((o) => o.id == id).firstOrNull,
+        initial:
+            initial ?? _viewModel.orders.where((o) => o.id == id).firstOrNull,
         onChanged: _viewModel.replaceOrder,
       ),
     );
@@ -218,10 +242,8 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     if (_signedIn) ...[_campaigns.load(), _deps.notifications.load()],
   ]);
 
-  Future<void> _refreshCampaigns() => Future.wait([
-    _campaigns.load(),
-    _viewModel.loadOrders(),
-  ]);
+  Future<void> _refreshCampaigns() =>
+      Future.wait([_campaigns.load(), _viewModel.loadOrders()]);
 
   void _ordersPlaced() {
     _viewModel.loadOrders();
@@ -241,23 +263,6 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     final barIndex = _barTabs.indexOf(
       _tab == BuyerTab.search ? BuyerTab.home : _tab,
     );
-    final dashboard = BuyerDashboardView(
-      viewModel: _viewModel,
-      campaigns: _campaigns,
-      onPost: _postRequirement,
-      onOpenCampaign: _openCampaign,
-      onOpenSection: _openSection,
-      onOpenOrder: _openOrder,
-      onOpenNotification: _openNotification,
-      onRefresh: _refreshHome,
-      onSearch: _searchNiche,
-      onOpenCreator: _openCreator,
-      onOpenProfile: () => _select(BuyerTab.profile),
-    );
-    final search = BuyerSearchView(
-      viewModel: _viewModel,
-      onOpenCreator: _openCreator,
-    );
     return ListenableBuilder(
       listenable: Listenable.merge([
         _viewModel,
@@ -265,57 +270,78 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
         _deps.cart,
         _deps.session,
       ]),
-      builder: (context, _) => PopScope(
-        // Back from search returns to Home, as there is no tab to leave by.
-        canPop: _tab != BuyerTab.search,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _select(BuyerTab.home);
-        },
+      builder: (context, _) => MainScreenBack(
+        onBack: _back,
         child: Scaffold(
           extendBody: true,
           resizeToAvoidBottomInset: false,
           body: AppBackground(
-            child: switch (_viewModel.status) {
-              LoadStatus.loading => const LoadingView(),
-              LoadStatus.failed => LoadFailedView(
-                message: _viewModel.error,
-                onRetry: _viewModel.load,
-              ),
-              LoadStatus.ready => TabPager(
-                controller: _pager,
-                index: barIndex,
-                onSwiped: (page) => _select(_barTabs[page]),
-                children: [
-                  FadeIndexedStack(
-                    index: _tab == BuyerTab.search ? 1 : 0,
-                    children: [dashboard, search],
-                  ),
-                  BuyerCampaignsView(
-                    section: _section,
-                    onSection: (section) => setState(() => _section = section),
-                    signedIn: _signedIn,
-                    campaigns: _campaigns,
-                    categories: _viewModel.categories,
-                    onPost: _postRequirement,
-                    onOpenCampaign: _openCampaign,
-                    onOpenOrder: _openOrder,
-                    orders: _signedIn ? _viewModel.orders : const [],
-                    ordersError: _viewModel.ordersError,
-                    onRefresh: _refreshCampaigns,
-                    onRetryOrders: _viewModel.loadOrders,
-                    onBrowse: () => _searchNiche(null),
-                  ),
-                  BuyerCartView(
-                    cart: _deps.cart,
-                    signedIn: _signedIn,
-                    onBrowse: () => _searchNiche(null),
-                    onSignIn: _signIn,
-                    onOrdersPlaced: _ordersPlaced,
-                  ),
-                  BuyerProfileView(onOpenCampaigns: _openSection),
-                ],
-              ),
-            },
+            child: ContentSwitcher(
+              loading: _viewModel.status == LoadStatus.loading,
+              skeleton: const BuyerDashboardSkeleton(),
+              builder: (context) => _viewModel.status == LoadStatus.failed
+                  ? LoadFailedView(
+                      message: _viewModel.error,
+                      onRetry: _viewModel.load,
+                    )
+                  : TabPager(
+                      controller: _pager,
+                      index: barIndex,
+                      onSwiped: (page) => _select(_barTabs[page]),
+                      children: [
+                        FadeIndexedStack(
+                          index: _tab == BuyerTab.search ? 1 : 0,
+                          // Built in here, not once above: the same widget
+                          // object again would be skipped, and changes to the
+                          // filter or the saved creators would not show.
+                          children: [
+                            BuyerDashboardView(
+                              viewModel: _viewModel,
+                              campaigns: _campaigns,
+                              onPost: _postRequirement,
+                              onOpenCampaign: _openCampaign,
+                              onOpenSection: _openSection,
+                              onOpenOrder: _openOrder,
+                              onOpenNotification: _openNotification,
+                              onRefresh: _refreshHome,
+                              onSearch: _searchNiche,
+                              onOpenCreator: _openCreator,
+                              onOpenProfile: () => _select(BuyerTab.profile),
+                            ),
+                            BuyerSearchView(
+                              viewModel: _viewModel,
+                              onOpenCreator: _openCreator,
+                            ),
+                          ],
+                        ),
+                        BuyerCampaignsView(
+                          section: _section,
+                          onSection: (section) =>
+                              setState(() => _section = section),
+                          signedIn: _signedIn,
+                          campaigns: _campaigns,
+                          categories: _viewModel.categories,
+                          onPost: _postRequirement,
+                          onOpenCampaign: _openCampaign,
+                          onOpenOrder: _openOrder,
+                          orders: _signedIn ? _viewModel.orders : const [],
+                          ordersLoading: _viewModel.ordersLoading,
+                          ordersError: _viewModel.ordersError,
+                          onRefresh: _refreshCampaigns,
+                          onRetryOrders: _viewModel.loadOrders,
+                          onBrowse: () => _searchNiche(null),
+                        ),
+                        BuyerCartView(
+                          cart: _deps.cart,
+                          signedIn: _signedIn,
+                          onBrowse: () => _searchNiche(null),
+                          onSignIn: _signIn,
+                          onOrdersPlaced: _ordersPlaced,
+                        ),
+                        BuyerProfileView(onOpenCampaigns: _openSection),
+                      ],
+                    ),
+            ),
           ),
           bottomNavigationBar: AppNavBar(
             items: _items(_deps.cart.items.length),

@@ -9,6 +9,8 @@ import '../../widgets/app_version_label.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/status_widgets.dart';
+import '../../widgets/theme_switch.dart';
+import '../about/about_screen.dart';
 import '../auth/phone_login_screen.dart';
 import '../auth/sign_out.dart';
 import '../support/contact_sheet.dart';
@@ -48,6 +50,8 @@ class BuyerProfileView extends StatelessWidget {
                 ),
         ),
         const SizedBox(height: 12),
+        const DarkModeCard(),
+        const SizedBox(height: 12),
         MenuCard([
           if (user != null) ...[
             MenuItem(
@@ -68,6 +72,12 @@ class BuyerProfileView extends StatelessWidget {
             IconTone.purple,
             'Contact support',
             () => showContactSheet(context),
+          ),
+          MenuItem(
+            Icons.info_rounded,
+            IconTone.green,
+            'About us',
+            () => context.push<void>(const AboutScreen(role: UserRole.buyer)),
           ),
           if (user != null)
             MenuItem(

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import 'glass_panel.dart';
+import 'motion.dart';
 
-/// White rounded card with the app's soft purple shadow.
+/// Rounded glass card. See [GlassPanel].
 class SoftCard extends StatelessWidget {
   const SoftCard({
     super.key,
@@ -10,39 +12,43 @@ class SoftCard extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(16),
     this.radius = AppRadii.card,
-    this.color = Colors.white,
-    this.borderColor = Colors.white,
+    this.color,
+    this.borderColor,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
   final double radius;
-  final Color color;
-  final Color borderColor;
+
+  /// Tints the glass, which is clear without it.
+  final Color? color;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
-    final shape = BorderRadius.circular(radius);
+    if (onTap == null) return _panel(null);
     return Semantics(
-      container: onTap != null,
-      button: onTap != null,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: shape,
-          boxShadow: AppShadows.soft,
-        ),
-        child: Material(
-          color: color,
-          shape: RoundedRectangleBorder(
-            borderRadius: shape,
-            side: BorderSide(color: borderColor),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(padding: padding, child: child),
-          ),
+      container: true,
+      button: true,
+      child: PressScale(builder: (context, onPressed) => _panel(onPressed)),
+    );
+  }
+
+  Widget _panel(ValueChanged<bool>? onPressed) {
+    final shape = BorderRadius.circular(radius);
+    return GlassPanel(
+      borderRadius: shape,
+      color: color,
+      borderColor: borderColor,
+      child: Material(
+        type: MaterialType.transparency,
+        shape: RoundedRectangleBorder(borderRadius: shape),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onHighlightChanged: onPressed,
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );

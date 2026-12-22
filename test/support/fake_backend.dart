@@ -6,6 +6,7 @@ import 'package:influnza_app/core/app_scope.dart';
 import 'package:influnza_app/core/network/api_client.dart';
 import 'package:influnza_app/core/network/token_storage.dart';
 import 'package:influnza_app/models/checkout.dart';
+import 'package:influnza_app/services/auth_service.dart';
 import 'package:influnza_app/services/payment_gateway.dart';
 
 typedef Handler = Object? Function(http.Request request);
@@ -38,6 +39,9 @@ class FakeBackend {
   final Map<String, Handler> routes = {};
   final List<http.Request> requests = [];
 
+  /// Awaited before each reply, to see a screen while it loads.
+  Future<void> Function()? hold;
+
   void on(String route, Handler handler) => routes[route] = handler;
 
   /// Requests made to [route], e.g. `'POST /orders/o1/accept'`.
@@ -51,6 +55,7 @@ class FakeBackend {
 
   late final client = MockClient((request) async {
     requests.add(request);
+    await hold?.call();
     final path = request.url.path.replaceFirst('/api/v1', '');
     final handler = routes['${request.method} $path'];
     if (handler == null) {
@@ -298,11 +303,8 @@ Future<void> signIn(FakeBackend backend, AppDependencies deps, String role) asyn
     {'set-cookie': 'inf_rt=refresh-1; Path=/api/v1/auth; HttpOnly'},
   ));
   backend.on('POST /auth/login', (_) => {'otp': {'devCode': '123456'}});
-  final challenge = await deps.auth.login(phone: '9876543210');
-  final user = await deps.auth.verifyOtp(
-    phone: '9876543210',
-    code: '123456',
-    purpose: challenge.purpose,
-  );
+  await deps.auth.login(phone: '9876543210');
+  final result = await deps.auth.verifyOtp(phone: '9876543210', code: '123456');
+  final user = (result as SignedIn).user;
   deps.session.signIn(user);
 }

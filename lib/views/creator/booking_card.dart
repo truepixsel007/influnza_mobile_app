@@ -76,7 +76,7 @@ class BookingCard extends StatelessWidget {
                           money(order.totalPaise),
                           if (due != null && !order.status.isRequest) 'Due ${shortDate(due)}',
                         ].join(' · '),
-                        style: context.text.bodySmall.muted,
+                        style: context.text.bodySmall.muted(context),
                       ),
                     ],
                   ),
@@ -89,14 +89,14 @@ class BookingCard extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(Icons.schedule_rounded, size: 16, color: AppColors.pinkDeep),
+                  Icon(Icons.schedule_rounded, size: 16, color: context.colors.accentPink),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       order.respondBy == null
                           ? 'Reply within 48 hours of booking'
                           : timeLeft(order.respondBy!),
-                      style: context.text.labelMedium?.copyWith(color: AppColors.pinkDeep),
+                      style: context.text.labelMedium?.copyWith(color: context.colors.accentPink),
                     ),
                   ),
                 ],
@@ -151,7 +151,7 @@ class BookingCard extends StatelessWidget {
               ),
             ] else if (!order.status.isClosed) ...[
               const SizedBox(height: 8),
-              Text(order.creatorNextStep, style: context.text.labelMedium?.copyWith(color: AppColors.primaryDeep)),
+              Text(order.creatorNextStep, style: context.text.labelMedium?.copyWith(color: context.colors.accent)),
             ],
           ],
         ),

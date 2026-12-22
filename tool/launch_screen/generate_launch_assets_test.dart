@@ -121,6 +121,7 @@ Future<void> _generate(WidgetTester tester) async {
     Directionality(
       textDirection: TextDirection.ltr,
       child: AppBackground(
+        plain: true,
         child: Center(
           child: Transform.translate(offset: offset, child: _firstFrameLogo()),
         ),
@@ -175,8 +176,8 @@ Future<void> _generate(WidgetTester tester) async {
       key,
       const Size(8, 512),
       1,
-      const DecoratedBox(
-        decoration: BoxDecoration(gradient: AppColors.pageGradient),
+      DecoratedBox(
+        decoration: BoxDecoration(gradient: AppPalette.light.pageGradient),
       ),
     ),
   };

@@ -8,6 +8,7 @@ import '../../core/utils/formatters.dart';
 import '../../models/creator_listing.dart';
 import '../../models/creator_profile.dart';
 import '../../models/service_offering.dart';
+import '../../models/user_role.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/creator_view_model.dart';
 import '../../widgets/app_version_label.dart';
@@ -17,12 +18,16 @@ import '../../widgets/home_widgets.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/social_icon.dart';
 import '../../widgets/soft_card.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/status_widgets.dart';
+import '../../widgets/theme_switch.dart';
+import '../about/about_screen.dart';
 import '../auth/sign_out.dart';
 import '../earnings/earnings_screen.dart';
 import '../support/contact_sheet.dart';
 import 'creator_sheets.dart';
 import 'profile_sheet.dart';
+import '../../widgets/confirm_dialog.dart';
 
 class CreatorProfileView extends StatelessWidget {
   const CreatorProfileView({
@@ -109,12 +114,10 @@ class CreatorProfileView extends StatelessWidget {
           onAction: () => showAddServiceSheet(context, viewModel),
         ),
         if (services.isEmpty)
-          SoftCard(
+          EmptyNote(
+            'Add a service so brands can book you.',
+            icon: Icons.add_rounded,
             onTap: () => showAddServiceSheet(context, viewModel),
-            child: Text(
-              'Add a service so brands can book you.',
-              style: context.text.bodyMedium.muted,
-            ),
           )
         else
           SoftCard(
@@ -128,6 +131,8 @@ class CreatorProfileView extends StatelessWidget {
               ],
             ),
           ),
+        const SizedBox(height: 12),
+        const DarkModeCard(),
         const SizedBox(height: 12),
         MenuCard([
           MenuItem(
@@ -169,6 +174,12 @@ class CreatorProfileView extends StatelessWidget {
             () => showContactSheet(context),
           ),
           MenuItem(
+            Icons.info_rounded,
+            IconTone.green,
+            'About us',
+            () => context.push<void>(const AboutScreen(role: UserRole.creator)),
+          ),
+          MenuItem(
             Icons.logout_rounded,
             IconTone.pink,
             'Sign out',
@@ -191,26 +202,15 @@ class _ServiceRow extends StatelessWidget {
   final ServiceOffering service;
   final CreatorViewModel viewModel;
 
-  Future<bool> _confirmRemove(BuildContext context) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Remove this service?'),
-          content: const Text('Brands will no longer see or book it.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep it'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: TextButton.styleFrom(foregroundColor: AppColors.error),
-              child: const Text('Remove'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> _confirmRemove(BuildContext context) => showConfirmDialog(
+ context,
+ icon: Icons.delete_outline_rounded,
+ title: 'Remove this service?',
+ message: 'Brands will no longer see or book it.',
+ cancelLabel: 'Keep it',
+ confirmLabel: 'Remove',
+ destructive: true,
+);
 
   Future<void> _run(BuildContext context, _ServiceAction action) async {
     final String? error;
@@ -268,7 +268,7 @@ class _ServiceRow extends StatelessWidget {
                           dayCount(service.deliveryDays!),
                         if (!service.isActive) service.status.label,
                       ].join(' · '),
-                      style: context.text.bodySmall.muted,
+                      style: context.text.bodySmall.muted(context),
                     ),
                   ],
                 ),
@@ -347,7 +347,7 @@ class _RowAction extends StatelessWidget {
   Widget build(BuildContext context) => TextButton.icon(
     onPressed: onPressed,
     style: TextButton.styleFrom(
-      foregroundColor: destructive ? AppColors.error : AppColors.primaryDeep,
+      foregroundColor: destructive ? context.colors.error : context.colors.accent,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       minimumSize: const Size(0, 40),
       visualDensity: VisualDensity.compact,

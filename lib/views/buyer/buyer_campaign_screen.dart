@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/navigation/app_navigation.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/network/api_logger.dart';
 import '../../models/campaign.dart';
 import '../../models/campaign_application.dart';
 import '../../models/creator_listing.dart';
@@ -12,9 +11,12 @@ import '../../widgets/app_background.dart';
 import '../../widgets/app_bar_actions.dart';
 import '../../widgets/campaign_widgets.dart';
 import '../../widgets/segmented_tabs.dart';
-import '../../widgets/soft_card.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/motion.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import 'application_card.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// Tabs of applications, in the order a brand works through them.
 const _tabs = [
@@ -61,27 +63,16 @@ class _BuyerCampaignScreenState extends State<BuyerCampaignScreen> {
   }
 
   Future<void> _close(Campaign campaign) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Close this campaign?'),
-        content: const Text(
-          'Creators can no longer apply, and you can’t hire from it.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it open'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Close campaign'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    final confirmed = await showConfirmDialog(
+ context,
+ icon: Icons.event_busy_rounded,
+ title: 'Close this campaign?',
+ message: 'Creators can no longer apply, and you can’t hire from it.',
+ cancelLabel: 'Keep it open',
+ confirmLabel: 'Close campaign',
+ destructive: true,
+);
+    if (!confirmed || !mounted) return;
     final error = await _viewModel.close(campaign.id);
     if (mounted) context.showMessage(error ?? 'Campaign closed.');
   }
@@ -138,14 +129,24 @@ class _BuyerCampaignScreenState extends State<BuyerCampaignScreen> {
               message: _viewModel.detailError(id),
               onRetry: () => _viewModel.loadDetail(id),
             )
-          : const LoadingView();
+          : const SkeletonPage(
+            children: [
+              BoneCard(lines: 4),
+              SizedBox(height: 22),
+              Bone(share: 0.4, height: 18),
+              SizedBox(height: 14),
+              BoneRowsCard(),
+            ],
+          );
     }
     final shown = _viewModel.applicationsFor(id, _status);
     final canHire =
         campaign.status == CampaignStatus.open && campaign.placesLeft > 0;
     return RefreshIndicator(
-      onRefresh: () => _viewModel.loadDetail(id),
-      child: ListView(
+      onRefresh: ApiLogger.screens.onRefresh(
+        () => _viewModel.loadDetail(id),
+      ),
+      child: EntranceList(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           16,
@@ -171,28 +172,26 @@ class _BuyerCampaignScreenState extends State<BuyerCampaignScreen> {
           ),
           const SizedBox(height: 12),
           if (status == LoadStatus.loading && shown.isEmpty)
-            const Padding(padding: EdgeInsets.all(32), child: LoadingView())
+            const SkeletonCards(count: 2)
           else if (status == LoadStatus.failed && shown.isEmpty)
             LoadFailedView(
               message: _viewModel.detailError(id),
               onRetry: () => _viewModel.loadDetail(id),
             )
           else if (shown.isEmpty)
-            SoftCard(
-              child: Text(
-                switch (_status) {
-                  ApplicationStatus.pending =>
-                    campaign.status == CampaignStatus.open
-                        ? 'No new applications. Creators can see your campaign now.'
-                        : 'Creators can apply once the campaign is open.',
-                  ApplicationStatus.shortlisted =>
-                    'Creators you shortlist appear here.',
-                  ApplicationStatus.hired => 'Creators you hire appear here.',
-                  _ => 'Creators you pass on appear here.',
-                },
-                textAlign: TextAlign.center,
-                style: context.text.bodyMedium.muted,
-              ),
+            EmptyNote(
+              key: ValueKey(_status),
+              switch (_status) {
+                ApplicationStatus.pending =>
+                  campaign.status == CampaignStatus.open
+                      ? 'No new applications. Creators can see your campaign now.'
+                      : 'Creators can apply once the campaign is open.',
+                ApplicationStatus.shortlisted =>
+                  'Creators you shortlist appear here.',
+                ApplicationStatus.hired => 'Creators you hire appear here.',
+                _ => 'Creators you pass on appear here.',
+              },
+              icon: Icons.group_rounded,
             ),
           for (final application in shown)
             ApplicationCard(

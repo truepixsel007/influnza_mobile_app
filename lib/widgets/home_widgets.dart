@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/network/api_logger.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
@@ -8,13 +9,19 @@ import '../models/creator_listing.dart';
 import 'app_art.dart';
 import 'app_background.dart';
 import 'brand.dart';
+import 'empty_state.dart';
 import 'glossy_icon.dart';
 import '../viewmodels/base_view_model.dart';
 import '../viewmodels/notifications_view_model.dart';
 import 'soft_card.dart';
 import 'status_widgets.dart';
+import 'theme_switch.dart';
+import 'glass_sheet.dart';
+import 'liquid_glass.dart';
+import 'motion.dart';
+import 'skeleton.dart';
 
-/// Logo, notification bell and avatar, shown at the top of both homes.
+/// Logo, notification bell, light or dark switch and avatar, shown at the top of both homes.
 /// Guests have no [notifications], so the bell is hidden.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
@@ -45,6 +52,7 @@ class HomeHeader extends StatelessWidget {
             listenable: bell,
             builder: (context, _) => IconButton(
               tooltip: 'Notifications, ${bell.unread} new',
+              style: headerIconStyle,
               onPressed: () => showNotificationsSheet(
                 context,
                 bell,
@@ -54,15 +62,16 @@ class HomeHeader extends StatelessWidget {
                 count: bell.unread,
                 isLabelVisible: bell.unread > 0,
                 backgroundColor: AppColors.pinkDeep,
-                child: const Icon(
+                child: Icon(
                   Icons.notifications_none_rounded,
-                  color: AppColors.ink,
+                  color: context.colors.ink,
                   size: 27,
                 ),
               ),
             ),
           ),
-        const SizedBox(width: 4),
+        const ThemeSwitch(),
+        const SizedBox(width: 6),
         Semantics(
           container: true,
           button: true,
@@ -84,10 +93,8 @@ Future<void> showNotificationsSheet(
   ValueChanged<AppNotification>? onOpen,
 }) {
   notifications.load();
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
+  return showGlassSheet<void>(
+    context,
     builder: (sheetContext) => ListenableBuilder(
       listenable: notifications,
       builder: (sheetContext, _) => SingleChildScrollView(
@@ -98,7 +105,10 @@ Future<void> showNotificationsSheet(
             Row(
               children: [
                 Expanded(
-                  child: Text('Notifications', style: sheetContext.text.titleLarge),
+                  child: Text(
+                    'Notifications',
+                    style: sheetContext.text.titleLarge,
+                  ),
                 ),
                 if (notifications.unread > 0)
                   TextButton(
@@ -108,8 +118,19 @@ Future<void> showNotificationsSheet(
               ],
             ),
             const SizedBox(height: 14),
-            if (notifications.status == LoadStatus.loading && notifications.items.isEmpty)
-              const Padding(padding: EdgeInsets.all(24), child: LoadingView())
+            if (notifications.status == LoadStatus.loading &&
+                notifications.items.isEmpty)
+              Skeleton(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: SoftCard(child: BoneRow(icon: 42, trailing: 0)),
+                      ),
+                  ],
+                ),
+              )
             else if (notifications.status == LoadStatus.failed)
               LoadFailedView(
                 title: 'Couldn’t load notifications',
@@ -117,15 +138,24 @@ Future<void> showNotificationsSheet(
                 onRetry: notifications.load,
               )
             else if (notifications.items.isEmpty)
-              Text('You’re all caught up.', style: sheetContext.text.bodyMedium.muted),
+              const Center(
+                child: EmptyState(
+                  scene: EmptyScene.notifications,
+                  title: 'You’re all caught up',
+                  message:
+                      'News about your bookings, campaigns and payments '
+                      'shows up here.',
+                ),
+              ),
             for (final item in notifications.items)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: SoftCard(
-                  color: item.read ? Colors.white : const Color(0xFFFBF7FF),
+                  color: item.read ? null : context.colors.surfaceTint,
                   onTap: () {
                     notifications.markRead(item);
-                    if (onOpen != null && (item.orderId != null || item.campaignId != null)) {
+                    if (onOpen != null &&
+                        (item.orderId != null || item.campaignId != null)) {
                       Navigator.pop(sheetContext);
                       onOpen(item);
                     }
@@ -145,14 +175,27 @@ Future<void> showNotificationsSheet(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(item.title, style: sheetContext.text.titleMedium),
+                            Text(
+                              item.title,
+                              style: sheetContext.text.titleMedium,
+                            ),
                             if (item.body.isNotEmpty) ...[
                               const SizedBox(height: 2),
-                              Text(item.body, style: sheetContext.text.bodyMedium.muted),
+                              Text(
+                                item.body,
+                                style: sheetContext.text.bodyMedium.muted(
+                                  sheetContext,
+                                ),
+                              ),
                             ],
                             if (item.createdAt case final at?) ...[
                               const SizedBox(height: 4),
-                              Text(timeAgo(at), style: sheetContext.text.bodySmall.muted),
+                              Text(
+                                timeAgo(at),
+                                style: sheetContext.text.bodySmall.muted(
+                                  sheetContext,
+                                ),
+                              ),
                             ],
                           ],
                         ),
@@ -189,7 +232,7 @@ class ActionTile extends StatelessWidget {
   Widget build(BuildContext context) => SoftCard(
     onTap: onTap,
     radius: 22,
-    color: Color.lerp(tone.soft, Colors.white, 0.35)!,
+    color: Color.lerp(tone.soft(context.colors), context.colors.surface, 0.35)!,
     padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
     child: Align(
       alignment: Alignment.topCenter,
@@ -207,7 +250,7 @@ class ActionTile extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: context.text.labelMedium?.copyWith(
-              color: AppColors.ink,
+              color: context.colors.ink,
               fontSize: 11.5,
               height: 1.25,
             ),
@@ -258,7 +301,10 @@ class StatsCard extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Text(item.label, style: context.text.bodySmall.muted),
+                        Text(
+                          item.label,
+                          style: context.text.bodySmall.muted(context),
+                        ),
                       ],
                     ),
                   ),
@@ -316,14 +362,14 @@ class MenuCard extends StatelessWidget {
                           if (item.detail != null)
                             Text(
                               item.detail!,
-                              style: context.text.bodySmall.muted,
+                              style: context.text.bodySmall.muted(context),
                             ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
-                      color: AppColors.muted,
+                      color: context.colors.muted,
                     ),
                   ],
                 ),
@@ -364,7 +410,7 @@ class ProfileCard extends StatelessWidget {
             children: [
               Text(name, style: context.text.titleLarge),
               const SizedBox(height: 2),
-              Text(detail, style: context.text.bodySmall.muted),
+              Text(detail, style: context.text.bodySmall.muted(context)),
               const SizedBox(height: 8),
               extra,
             ],
@@ -428,9 +474,9 @@ class _TabPageState extends State<TabPage> {
     final onRefresh = widget.onRefresh;
     if (onRefresh == null) return list;
     return RefreshIndicator(
-      onRefresh: onRefresh,
+      onRefresh: ApiLogger.screens.onRefresh(onRefresh),
       edgeOffset: MediaQuery.paddingOf(context).top,
-      color: AppColors.primaryDeep,
+      color: context.colors.accent,
       child: list,
     );
   }
@@ -441,55 +487,153 @@ class _TabPageState extends State<TabPage> {
     return Stack(
       children: [
         ResponsiveBody(
-          child: _refreshable(ListView(
-            controller: _controller,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              16,
-              padding.top + 4,
-              16,
-              padding.bottom + 14,
-            ),
-            children: [
-              if (widget.title != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 12),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      widget.title!,
-                      style: context.text.headlineSmall,
+          child: _refreshable(
+            EntranceList(
+              controller: _controller,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                padding.top + 4,
+                16,
+                padding.bottom + 14,
+              ),
+              children: [
+                if (widget.title != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, bottom: 12),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        widget.title!,
+                        style: context.text.headlineSmall,
+                      ),
                     ),
                   ),
-                ),
-              ...widget.children,
-            ],
-          )),
+                ...widget.children,
+              ],
+            ),
+          ),
         ),
         // Keeps the clock readable while content scrolls under it.
         Positioned(
           top: 0,
           left: 0,
           right: 0,
-          height: padding.top + 12,
-          child: IgnorePointer(
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 180),
-              opacity: _scrolled ? 1 : 0,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0.7, 1],
-                    colors: [Color(0xF0F3EAFF), Color(0x00F3EAFF)],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          height: padding.top,
+          child: IgnorePointer(child: _StatusBarGlass(visible: _scrolled)),
         ),
       ],
     );
   }
+}
+
+/// Frosted strip behind the clock and battery. Its blur grows in, as a blur
+/// cannot be faded with opacity.
+class _StatusBarGlass extends StatelessWidget {
+  const _StatusBarGlass({required this.visible});
+
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    duration: const Duration(milliseconds: 180),
+    tween: Tween<double>(end: visible ? 1 : 0),
+    builder: (context, shown, child) {
+      if (shown == 0) return const SizedBox.shrink();
+      final tint = context.colors.pageGradient.colors.first;
+      return ClipRect(
+        child: BackdropFilter(
+          filter: glassBlur(14 * shown),
+          child: ColoredBox(color: tint.withValues(alpha: 0.62 * shown)),
+        ),
+      );
+    },
+  );
+}
+
+/// A home tab that is still loading: the logo, bell and avatar at the top,
+/// then [children].
+class HomeSkeleton extends StatelessWidget {
+  const HomeSkeleton({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => ResponsiveBody(
+    child: SkeletonPage(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQuery.paddingOf(context).top + 4,
+        16,
+        0,
+      ),
+      children: [
+        const Row(
+          children: [
+            Bone(width: 42, height: 42, radius: 14),
+            SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Bone(share: 0.62, height: 15),
+                  SizedBox(height: 7),
+                  Bone(share: 0.8, height: 9),
+                ],
+              ),
+            ),
+            Bone.circle(28),
+            SizedBox(width: 14),
+            Bone.circle(42),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ...children,
+      ],
+    ),
+  );
+}
+
+/// Placeholder for a `HeroCarousel`, with its page dots.
+class HeroBone extends StatelessWidget {
+  const HeroBone({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    children: [
+      Bone(height: 158, radius: AppRadii.hero),
+      SizedBox(height: 8),
+      Bone(width: 44, height: 7),
+    ],
+  );
+}
+
+/// Placeholder for a row of [ActionTile]s.
+class ActionTileBones extends StatelessWidget {
+  const ActionTileBones({super.key, required this.count, required this.gap});
+
+  final int count;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var i = 0; i < count; i++) ...[
+        if (i > 0) SizedBox(width: gap),
+        const Expanded(
+          child: SoftCard(
+            radius: 22,
+            padding: EdgeInsets.fromLTRB(8, 10, 8, 12),
+            child: Column(
+              children: [
+                Bone(width: 38, height: 38, radius: 13),
+                SizedBox(height: 10),
+                Bone(height: 9),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
 }

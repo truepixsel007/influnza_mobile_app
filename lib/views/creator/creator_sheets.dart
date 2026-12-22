@@ -13,16 +13,15 @@ import '../../viewmodels/creator_view_model.dart';
 import '../../widgets/form_sheet.dart';
 import '../../widgets/home_widgets.dart';
 import 'service_sheet.dart';
+import '../../widgets/glass_sheet.dart';
 
 /// Opened by the centre button of the Creator bar.
 Future<void> showCreateSheet(
   BuildContext context,
   CreatorViewModel viewModel, {
   required VoidCallback onFindCampaigns,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
+}) => showGlassSheet<void>(
+  context,
   builder: (sheetContext) => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
     child: Column(

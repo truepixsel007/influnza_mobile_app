@@ -45,7 +45,7 @@ class OrderCard extends StatelessWidget {
                         order.creatorName,
                         if (order.dueDate case final due?) shortDate(due),
                       ].join(' · '),
-                      style: context.text.bodySmall.muted,
+                      style: context.text.bodySmall.muted(context),
                     ),
                   ],
                 ),
@@ -77,10 +77,10 @@ class OrderCard extends StatelessWidget {
             order.brandNextStep,
             style: context.text.labelMedium?.copyWith(
               color: order.status == OrderStatus.completed
-                  ? AppColors.success
+                  ? context.colors.success
                   : _stopped
-                  ? AppColors.muted
-                  : AppColors.primaryDeep,
+                  ? context.colors.muted
+                  : context.colors.accent,
             ),
           ),
         ],
@@ -101,7 +101,7 @@ class _StageSegment extends StatelessWidget {
       Container(
         height: 6,
         decoration: BoxDecoration(
-          color: reached ? null : AppColors.lavender,
+          color: reached ? null : context.colors.lavender,
           gradient: reached
               ? const LinearGradient(
                   colors: [AppColors.primary, AppColors.pink],
@@ -117,7 +117,7 @@ class _StageSegment extends StatelessWidget {
         style: context.text.bodySmall
             ?.copyWith(
               fontSize: 11,
-              color: reached ? AppColors.ink : AppColors.muted,
+              color: reached ? context.colors.ink : context.colors.muted,
             )
             .weight(reached ? FontWeight.w700 : FontWeight.w500),
       ),

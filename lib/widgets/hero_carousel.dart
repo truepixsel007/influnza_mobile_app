@@ -4,6 +4,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import 'app_art.dart';
 import 'gradient_button.dart';
+import 'glass_panel.dart';
 
 class HeroSlide {
   const HeroSlide({
@@ -74,94 +75,94 @@ class _HeroCard extends StatelessWidget {
   final HeroSlide slide;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      gradient: AppColors.heroGradient,
+  Widget build(BuildContext context) => GlassPanel(
+    borderRadius: BorderRadius.circular(AppRadii.hero),
+    gradient: context.colors.heroGradient,
+    child: ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.hero),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
-      boxShadow: AppShadows.soft,
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        return Stack(
-          children: [
-            Positioned(
-              right: -width * 0.12,
-              bottom: -70,
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Colors.white.withValues(alpha: 0.85),
-                      AppColors.primary.withValues(alpha: 0.12),
-                    ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          return Stack(
+            children: [
+              Positioned(
+                right: -width * 0.12,
+                bottom: -70,
+                child: Container(
+                  width: 260,
+                  height: 260,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        context.colors.surface.withValues(
+                          alpha: 0.85 - 0.6 * context.colors.darkness,
+                        ),
+                        AppColors.primary.withValues(alpha: 0.12),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              right: 2,
-              top: 8,
-              bottom: 0,
-              width: (width * 0.46).clamp(0, 250),
-              child: ArtImage(slide.asset, alignment: Alignment.bottomRight),
-            ),
-            Positioned(
-              left: 18,
-              top: 0,
-              bottom: 0,
-              width: width * 0.52,
-              // Shrinks the copy rather than overflowing on very small phones.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: width * 0.52,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        slide.title,
-                        style: context.text.headlineSmall?.copyWith(
-                          fontSize: 19,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: width * 0.4),
-                        child: Text(
-                          slide.subtitle,
-                          style: context.text.bodyMedium?.copyWith(
-                            color: const Color(0xFF4F4268),
-                            fontSize: 12.5,
-                            height: 1.3,
+              Positioned(
+                right: 2,
+                top: 8,
+                bottom: 0,
+                width: (width * 0.46).clamp(0, 250),
+                child: ArtImage(slide.asset, alignment: Alignment.bottomRight),
+              ),
+              Positioned(
+                left: 18,
+                top: 0,
+                bottom: 0,
+                width: width * 0.52,
+                // Shrinks the copy rather than overflowing on very small phones.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: width * 0.52,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          slide.title,
+                          style: context.text.headlineSmall?.copyWith(
+                            fontSize: 19,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: GradientButton(
-                          label: slide.actionLabel,
-                          trailingIcon: Icons.arrow_forward_rounded,
-                          onPressed: slide.onAction,
-                          compact: true,
+                        const SizedBox(height: 4),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: width * 0.4),
+                          child: Text(
+                            slide.subtitle,
+                            style: context.text.bodyMedium?.copyWith(
+                              color: context.colors.navIdle,
+                              fontSize: 12.5,
+                              height: 1.3,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 10),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: GradientButton(
+                            label: slide.actionLabel,
+                            trailingIcon: Icons.arrow_forward_rounded,
+                            onPressed: slide.onAction,
+                            compact: true,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     ),
   );
 }
@@ -188,7 +189,7 @@ class PageDots extends StatelessWidget {
             height: 7,
             decoration: BoxDecoration(
               gradient: i == index ? AppColors.buttonGradient : null,
-              color: i == index ? null : const Color(0xFFD8C7F7),
+              color: i == index ? null : context.colors.pageDot,
               borderRadius: BorderRadius.circular(4),
             ),
           ),

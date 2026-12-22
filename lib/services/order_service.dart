@@ -87,7 +87,7 @@ class OrderService {
     final target = json.obj(['target']) ?? const <String, dynamic>{};
     final url = target.str(['url']);
     if (url == null) throw const ApiException('The upload couldn’t start. Try again.');
-    await _api.upload(url, file.bytes, headers: {
+    await _api.upload(url, file.bytes, fileName: file.fileName, headers: {
       'Content-Type': file.contentType,
       for (final MapEntry(:key, :value)
           in (target.obj(['headers']) ?? const <String, dynamic>{}).entries)

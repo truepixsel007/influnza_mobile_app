@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
+import '../../core/network/api_logger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -14,10 +15,13 @@ import '../../widgets/app_art.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/bottom_action_bar.dart';
 import '../../widgets/category_visuals.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/expandable_text.dart';
 import '../../widgets/glossy_icon.dart';
 import '../../widgets/gradient_button.dart';
+import '../../widgets/motion.dart';
 import '../../widgets/segmented_tabs.dart';
+import '../../widgets/skeleton.dart';
 import '../../widgets/social_icon.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/status_widgets.dart';
@@ -80,10 +84,11 @@ class _CreatorDetailScreenState extends State<CreatorDetailScreen> {
     return ListenableBuilder(
       listenable: Listenable.merge([cart, widget.viewModel, _profile]),
       builder: (context, _) => Scaffold(
+        extendBody: true,
         body: AppBackground(
           child: ResponsiveBody(
             child: RefreshIndicator(
-              onRefresh: _profile.load,
+              onRefresh: ApiLogger.screens.onRefresh(_profile.load),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.only(bottom: 16),
@@ -103,7 +108,7 @@ class _CreatorDetailScreenState extends State<CreatorDetailScreen> {
                           const SizedBox(height: 10),
                           ExpandableText(
                             _creator.bio,
-                            style: context.text.bodyMedium.muted,
+                            style: context.text.bodyMedium.muted(context),
                           ),
                         ],
                         const SizedBox(height: 10),
@@ -120,10 +125,25 @@ class _CreatorDetailScreenState extends State<CreatorDetailScreen> {
                           onSelected: _profile.showTab,
                         ),
                         const SizedBox(height: 12),
-                        _tabContent(),
+                        AnimatedSwitcher(
+                          duration: AppMotion.reduced(context)
+                              ? Duration.zero
+                              : AppMotion.swap,
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: const Interval(0.5, 1),
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.topCenter,
+                            children: [...previous, ?current],
+                          ),
+                          child: KeyedSubtree(
+                            key: ValueKey((_profile.status, _profile.tab)),
+                            child: _tabContent(),
+                          ),
+                        ),
                       ],
                     ),
                   ),
+                  const BottomBarSpace(),
                 ],
               ),
             ),
@@ -143,10 +163,7 @@ class _CreatorDetailScreenState extends State<CreatorDetailScreen> {
   }
 
   Widget _tabContent() => switch (_profile.status) {
-    LoadStatus.loading => const Padding(
-      padding: EdgeInsets.all(32),
-      child: LoadingView(),
-    ),
+    LoadStatus.loading => const Skeleton(child: BoneRowsCard()),
     LoadStatus.failed => LoadFailedView(
       message: _profile.error,
       onRetry: _profile.load,
@@ -165,12 +182,9 @@ class _CreatorDetailScreenState extends State<CreatorDetailScreen> {
         .where((s) => s.status == ServiceStatus.active)
         .toList();
     if (services.isEmpty) {
-      return SoftCard(
-        child: Text(
-          'This creator has no services open for booking right now.',
-          textAlign: TextAlign.center,
-          style: context.text.bodyMedium.muted,
-        ),
+      return const EmptyNote(
+        'This creator has no services open for booking right now.',
+        icon: Icons.event_busy_rounded,
       );
     }
     return SoftCard(
@@ -251,13 +265,14 @@ class _Header extends StatelessWidget {
             child: IconButton(
               tooltip: 'Back',
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white.withValues(alpha: 0.9),
+                backgroundColor: context.colors.surface.withValues(alpha: 0.62),
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
               ),
               onPressed: () => Navigator.maybePop(context),
               icon: Icon(
                 Icons.adaptive.arrow_back_rounded,
                 size: 20,
-                color: AppColors.ink,
+                color: context.colors.ink,
               ),
             ),
           ),
@@ -269,7 +284,11 @@ class _Header extends StatelessWidget {
           Positioned(
             left: 16,
             bottom: 0,
-            child: CharacterAvatar(creator.avatar, size: _avatar),
+            child: CreatorPortraitHero(
+              creatorId: creator.id,
+              avatar: creator.avatar,
+              child: CharacterAvatar(creator.avatar, size: _avatar),
+            ),
           ),
         ],
       ),
@@ -317,11 +336,12 @@ class _Identity extends StatelessWidget {
         children: [
           if (creator.location.isNotEmpty)
             _fact(context, Icons.location_on_rounded, creator.location),
-          _fact(
-            context,
-            Icons.campaign_rounded,
-            '${creator.dealsCompleted} completed',
-          ),
+          if (creator.dealsCompleted case final completed?)
+            _fact(
+              context,
+              Icons.campaign_rounded,
+              '$completed completed',
+            ),
           _fact(
             context,
             Icons.lock_rounded,
@@ -335,7 +355,7 @@ class _Identity extends StatelessWidget {
   Widget _fact(BuildContext context, IconData icon, String label) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 15, color: AppColors.primaryDeep),
+      Icon(icon, size: 15, color: context.colors.accent),
       const SizedBox(width: 4),
       Flexible(child: Text(label, style: context.text.labelMedium)),
     ],
@@ -377,7 +397,7 @@ class _StartingPrice extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Starts at', style: context.text.bodySmall.muted),
+        Text('Starts at', style: context.text.bodySmall.muted(context)),
         Text(
           creator.startingPricePaise == null
               ? 'See services'
@@ -426,7 +446,7 @@ class _ServiceRow extends StatelessWidget {
                       '${service.revisionsIncluded} '
                           '${service.revisionsIncluded == 1 ? 'revision' : 'revisions'}',
                   ].join(' · '),
-                  style: context.text.bodySmall.muted,
+                  style: context.text.bodySmall.muted(context),
                 ),
               ],
             ),
@@ -434,7 +454,7 @@ class _ServiceRow extends StatelessWidget {
           Text(
             money(service.pricePaise),
             style: context.text.titleMedium?.copyWith(
-              color: AppColors.primaryDeep,
+              color: context.colors.accent,
             ),
           ),
           const SizedBox(width: 12),

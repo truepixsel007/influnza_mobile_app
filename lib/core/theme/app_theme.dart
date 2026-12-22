@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../widgets/motion.dart';
 import '../navigation/app_navigation.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
@@ -12,14 +13,6 @@ abstract final class AppRadii {
 }
 
 abstract final class AppShadows {
-  static List<BoxShadow> get soft => [
-    BoxShadow(
-      color: AppColors.primaryDeep.withValues(alpha: 0.08),
-      blurRadius: 24,
-      offset: const Offset(0, 8),
-    ),
-  ];
-
   static List<BoxShadow> get button => [
     BoxShadow(
       color: AppColors.primary.withValues(alpha: 0.32),
@@ -30,8 +23,8 @@ abstract final class AppShadows {
 }
 
 abstract final class AppTheme {
-  /// Dark system icons over the app's light pages.
-  static const overlayStyle = SystemUiOverlayStyle(
+  /// Dark system icons over light pages.
+  static const lightOverlay = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
@@ -40,14 +33,35 @@ abstract final class AppTheme {
     systemNavigationBarDividerColor: Colors.transparent,
   );
 
-  static ThemeData get light {
+  /// Light system icons over dark pages.
+  static const darkOverlay = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarDividerColor: Colors.transparent,
+  );
+
+  static SystemUiOverlayStyle overlayFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkOverlay : lightOverlay;
+
+  /// How long switching between light and dark takes.
+  static const switchDuration = Duration(milliseconds: 380);
+
+  static final light = _build(Brightness.light, AppPalette.light);
+  static final dark = _build(Brightness.dark, AppPalette.dark);
+
+  static ThemeData _build(Brightness brightness, AppPalette colors) {
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
+      brightness: brightness,
       primary: AppColors.primary,
+      onPrimary: Colors.white,
       secondary: AppColors.pink,
-      surface: Colors.white,
-      onSurface: AppColors.ink,
-      error: AppColors.error,
+      surface: colors.surface,
+      onSurface: colors.ink,
+      error: colors.error,
     );
     final base = ThemeData(
       useMaterial3: true,
@@ -62,42 +76,49 @@ abstract final class AppTheme {
         );
 
     return base.copyWith(
-      scaffoldBackgroundColor: AppColors.background,
+      extensions: [colors],
+      // Chips paint this under their own colour, which would hide the glass.
+      canvasColor: Colors.transparent,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        refreshBackgroundColor: colors.surface,
+      ),
+      badgeTheme: const BadgeThemeData(textColor: Colors.white),
+      scaffoldBackgroundColor: colors.background,
       // The same slide and back gestures on iOS and Android.
       pageTransitionsTheme: appPageTransitions,
-      textTheme: AppTypography.textTheme,
+      textTheme: AppTypography.textTheme(colors.ink),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: AppColors.ink,
+        foregroundColor: colors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        systemOverlayStyle: overlayStyle,
+        systemOverlayStyle: overlayFor(brightness),
         titleTextStyle: AppTypography.style(
-          color: AppColors.ink,
+          color: colors.ink,
           size: 18,
           weight: FontWeight.w700,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: colors.field,
         hintStyle: AppTypography.style(
-          color: AppColors.muted,
+          color: colors.muted,
           weight: FontWeight.w500,
         ),
         labelStyle: AppTypography.style(
-          color: AppColors.muted,
+          color: colors.muted,
           weight: FontWeight.w500,
         ),
         helperStyle: AppTypography.style(
-          color: AppColors.muted,
+          color: colors.muted,
           size: 12,
           weight: FontWeight.w500,
         ),
         errorStyle: AppTypography.style(
-          color: AppColors.error,
+          color: colors.error,
           size: 12,
           weight: FontWeight.w500,
         ),
@@ -105,40 +126,49 @@ abstract final class AppTheme {
           horizontal: 18,
           vertical: 17,
         ),
-        border: border(AppColors.outline),
-        enabledBorder: border(AppColors.outline),
+        border: border(colors.outline),
+        enabledBorder: border(colors.outline),
         focusedBorder: border(AppColors.primary, 1.6),
-        errorBorder: border(AppColors.error),
-        focusedErrorBorder: border(AppColors.error, 1.6),
+        errorBorder: border(colors.error),
+        focusedErrorBorder: border(colors.error, 1.6),
         errorMaxLines: 2,
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primaryDeep,
+          foregroundColor: colors.accent,
           textStyle: AppTypography.style(size: 14, weight: FontWeight.w700),
+          foregroundBuilder: pressedButtonLabel,
         ),
+      ),
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(foregroundBuilder: pressedButtonLabel),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          backgroundColor: Colors.white,
+          foregroundColor: colors.ink,
+          backgroundColor: colors.field,
           minimumSize: const Size(64, 56),
-          side: const BorderSide(color: AppColors.outline),
+          side: BorderSide(color: colors.outline),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.field),
           ),
           textStyle: AppTypography.style(size: 14, weight: FontWeight.w700),
+          foregroundBuilder: pressedButtonLabel,
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: colors.field,
         selectedColor: AppColors.primaryDeep,
         checkmarkColor: Colors.white,
         showCheckmark: false,
-        side: const BorderSide(color: AppColors.outline),
+        side: BorderSide(color: colors.outline),
         shape: const StadiumBorder(),
         labelStyle: AppTypography.style(
-          color: AppColors.ink,
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : colors.ink,
+          ),
           size: 13,
           weight: FontWeight.w600,
         ),
@@ -151,7 +181,7 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.ink,
+        backgroundColor: colors.snackBar,
         contentTextStyle: AppTypography.style(
           color: Colors.white,
           size: 14,
@@ -159,16 +189,16 @@ abstract final class AppTheme {
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.background,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        dragHandleColor: AppColors.disabled,
+        dragHandleColor: colors.disabled,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
         ),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.outline, space: 1),
+      dividerTheme: DividerThemeData(color: colors.outline, space: 1),
     );
   }
 }
@@ -178,6 +208,7 @@ extension AppTextStyles on BuildContext {
 }
 
 extension MutedText on TextStyle? {
-  TextStyle get muted =>
-      (this ?? const TextStyle()).copyWith(color: AppColors.muted);
+  /// The style in the supporting text colour.
+  TextStyle muted(BuildContext context) =>
+      (this ?? const TextStyle()).copyWith(color: context.colors.muted);
 }

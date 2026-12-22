@@ -98,7 +98,9 @@ class Campaign {
     this.applyBy,
     this.creatorsNeeded = 1,
     this.hired = 0,
-    this.applicants = 0,
+    this.applicants,
+    this.awaitingDecision,
+    this.acceptingApplications,
     this.rejectionReason,
   });
 
@@ -132,13 +134,18 @@ class Campaign {
       applyBy: json.date(['applyBy', 'deadline']),
       creatorsNeeded: json.whole(['creatorsNeeded'], 1),
       hired: json.whole(['hiredCount', 'hired', 'creatorsHired']),
-      applicants: json.whole([
+      applicants: json.integer([
         'applicationsCount',
         'applicationCount',
         'applicants',
         'counts.applications',
         '_count.applications',
       ]),
+      awaitingDecision: json.integer(['awaitingDecision']),
+      acceptingApplications: switch (json['acceptingApplications']) {
+        final bool accepting => accepting,
+        _ => null,
+      },
       postedAt: json.date(['createdAt', 'postedAt', 'approvedAt']) ?? DateTime.now(),
       status: CampaignStatus.fromApi(json.str(['status'])),
       rejectionReason: json.str(['rejectionReason', 'reviewNote', 'review.note']),
@@ -159,7 +166,16 @@ class Campaign {
   final DateTime? applyBy;
   final int creatorsNeeded;
   final int hired;
-  final int applicants;
+
+  /// Everyone who applied. Null when the API does not say, as in the brand's
+  /// own list, which has [awaitingDecision] instead.
+  final int? applicants;
+
+  /// Applications the brand has not answered yet.
+  final int? awaitingDecision;
+
+  /// Whether the API still takes applications, when it says.
+  final bool? acceptingApplications;
   final DateTime postedAt;
   final CampaignStatus status;
   final String? rejectionReason;
@@ -181,7 +197,10 @@ class Campaign {
   }
 
   /// Still taking applications.
-  bool get isOpen => status == CampaignStatus.open && (daysLeft() ?? 0) >= 0;
+  bool get isOpen =>
+      status == CampaignStatus.open &&
+      (acceptingApplications ?? true) &&
+      (daysLeft() ?? 0) >= 0;
 
   int get placesLeft => (creatorsNeeded - hired).clamp(0, creatorsNeeded);
 
@@ -201,6 +220,8 @@ class Campaign {
     creatorsNeeded: creatorsNeeded,
     hired: hired,
     applicants: applicants,
+    awaitingDecision: awaitingDecision,
+    acceptingApplications: acceptingApplications,
     postedAt: postedAt,
     status: status,
     rejectionReason: rejectionReason,
@@ -222,6 +243,8 @@ class Campaign {
     creatorsNeeded: creatorsNeeded,
     hired: hired,
     applicants: applicants,
+    awaitingDecision: awaitingDecision,
+    acceptingApplications: acceptingApplications,
     postedAt: postedAt,
     status: status,
     rejectionReason: rejectionReason,

@@ -16,6 +16,10 @@ enum RequirementField {
 
 /// State and rules of the "Post a requirement" form. Also edits a post that
 /// is waiting for review or was not approved.
+///
+/// The category and niches of an edited post are taken from [catalog]: the
+/// post names them without the ids that saving needs. One that the catalog no
+/// longer has is left unselected.
 class RequirementFormViewModel extends BaseViewModel {
   RequirementFormViewModel(
     this._publish, {
@@ -24,8 +28,13 @@ class RequirementFormViewModel extends BaseViewModel {
     ServiceCategory? category,
   }) : _title = editing?.title ?? '',
        _description = editing?.description ?? '',
-       _category = editing?.category ?? category,
-       _niches = {...?editing?.niches},
+       _category = editing == null
+           ? category
+           : catalog.categories.where((c) => c == editing.category).firstOrNull,
+       _niches = {
+         for (final niche in catalog.niches)
+           if (editing?.niches.contains(niche) ?? false) niche,
+       },
        _city = editing?.city ?? '',
        _languages = {...?editing?.languages},
        _links = editing?.links.join('\n') ?? '',

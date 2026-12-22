@@ -53,7 +53,7 @@ class CreatorListing {
     this.state,
     this.engagementRate,
     this.averageViews,
-    this.dealsCompleted = 0,
+    this.dealsCompleted,
     this.rating,
     this.reviewCount = 0,
     this.startingPricePaise,
@@ -80,13 +80,7 @@ class CreatorListing {
         'stats.followers',
         'followersClaimed',
       ]),
-      engagementRate: _percent(
-        json.decimal([
-          'engagementRate',
-          'instagram.engagementRate',
-          'stats.engagementRate',
-        ]),
-      ),
+      engagementRate: engagementFrom(json),
       averageViews: json.integer([
         'averageViews',
         'avgViews',
@@ -94,13 +88,14 @@ class CreatorListing {
         'instagram.avgReach',
         'stats.averageViews',
       ]),
-      dealsCompleted: json.whole([
+      dealsCompleted: json.integer([
         'completedOrders',
         'ordersCompleted',
         'dealsCompleted',
         'stats.completedOrders',
       ]),
       rating: json.decimal([
+        'rating.average',
         'rating',
         'averageRating',
         'ratingAverage',
@@ -108,6 +103,7 @@ class CreatorListing {
         'stats.rating',
       ]),
       reviewCount: json.whole([
+        'rating.count',
         'reviewCount',
         'reviewsCount',
         'ratingCount',
@@ -133,7 +129,9 @@ class CreatorListing {
   /// A percentage such as 4.8, or null for creators verified by hand.
   final double? engagementRate;
   final int? averageViews;
-  final int dealsCompleted;
+
+  /// Null when the API does not say.
+  final int? dealsCompleted;
 
   /// Null until the creator has a review.
   final double? rating;
@@ -183,11 +181,24 @@ extension CreatorListingFallback on CreatorListing {
     followers: followers > 0 ? followers : other.followers,
     engagementRate: engagementRate ?? other.engagementRate,
     averageViews: averageViews ?? other.averageViews,
-    dealsCompleted: dealsCompleted > 0 ? dealsCompleted : other.dealsCompleted,
+    dealsCompleted: dealsCompleted ?? other.dealsCompleted,
     rating: rating ?? other.rating,
     reviewCount: reviewCount > 0 ? reviewCount : other.reviewCount,
     startingPricePaise: startingPricePaise ?? other.startingPricePaise,
     avatar: other.avatar,
+  );
+}
+
+/// Engagement as a percentage. The API sends basis points: 228 is 2.28%.
+double? engagementFrom(Json json) {
+  final points = json.decimal(['instagram.engagementRateBp', 'engagementRateBp']);
+  if (points != null) return points / 100;
+  return _percent(
+    json.decimal([
+      'engagementRate',
+      'instagram.engagementRate',
+      'stats.engagementRate',
+    ]),
   );
 }
 

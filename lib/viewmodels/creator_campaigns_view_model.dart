@@ -66,7 +66,8 @@ class CreatorCampaignsViewModel extends BaseViewModel {
       _sent.where((a) => a.campaignId == id).firstOrNull?.campaign;
 
   Future<void> load() async {
-    _status = LoadStatus.loading;
+    // A refresh keeps what is on screen until the new data is here.
+    if (_status != LoadStatus.ready) _status = LoadStatus.loading;
     _error = null;
     notifyListeners();
     try {
@@ -176,7 +177,10 @@ class CreatorCampaignsViewModel extends BaseViewModel {
     ];
     _campaigns = [
       for (final c in _campaigns)
-        c.id == campaign.id ? c.withApplicants(c.applicants + 1) : c,
+        if (c.applicants case final count? when c.id == campaign.id)
+          c.withApplicants(count + 1)
+        else
+          c,
     ];
     notifyListeners();
   });

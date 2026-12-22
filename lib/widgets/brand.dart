@@ -64,7 +64,7 @@ class BrandLockup extends StatelessWidget {
                 tagline,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.text.bodySmall.muted.copyWith(fontSize: 11.5),
+                style: context.text.bodySmall.muted(context).copyWith(fontSize: 11.5),
               ),
             ],
           ),

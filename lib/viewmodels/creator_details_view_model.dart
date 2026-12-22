@@ -37,7 +37,8 @@ class CreatorDetailsViewModel extends BaseViewModel {
   }
 
   Future<void> load() async {
-    _status = LoadStatus.loading;
+    // A refresh keeps what is on screen until the new data is here.
+    if (_status != LoadStatus.ready) _status = LoadStatus.loading;
     _error = null;
     notifyListeners();
     try {

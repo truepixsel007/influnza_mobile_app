@@ -95,33 +95,67 @@ void main() {
   });
 
   group('AuthService', () {
-    test('registering an existing number sends a login code instead', () async {
+    AuthService authOver(FakeBackend backend) => AuthService(backend.api());
+
+    test('a code for a known number starts a session', () async {
       final backend = FakeBackend(withDefaults: false)
-        ..on('POST /auth/register', (_) => Reply.error(409, 'ACCOUNT_EXISTS', 'Exists'))
-        ..on('POST /auth/login', (_) => {'otp': {'devCode': '424242'}});
-      final auth = AuthService(backend.api());
-
-      final challenge = await auth.register(
-        phone: '9876543210',
-        name: 'Asha',
-        role: UserRole.creator,
-      );
-
-      expect(challenge.purpose, OtpPurpose.login);
-      expect(challenge.devCode, '424242');
-      final sent = backend.bodyOf(backend.calls('POST /auth/register').single);
-      expect(sent, {'role': 'creator', 'name': 'Asha', 'phone': '+919876543210'});
+        ..on('POST /auth/verify-otp', (_) => {'accessToken': 'a', 'user': userJson('buyer')});
+      final result = await authOver(backend).verifyOtp(phone: '9876543210', code: '123456');
+      expect((result as SignedIn).user.role, UserRole.buyer);
+      expect(backend.bodyOf(backend.requests.single), {
+        'phone': '+919876543210',
+        'purpose': 'login',
+        'code': '123456',
+      });
     });
 
-    test('brands register with the API role "buyer"', () async {
+    test('a code for a new number returns a sign-up token and no session', () async {
       final backend = FakeBackend(withDefaults: false)
-        ..on('POST /auth/register', (_) => const Reply(201, {'ok': true}));
-      await AuthService(backend.api()).register(
-        phone: '9876543210',
-        name: 'Chai Co',
+        ..on('POST /auth/verify-otp', (_) => {'signup': {'signupToken': 'pass-1'}});
+      final api = backend.api();
+      final result = await AuthService(api).verifyOtp(phone: '6239594641', code: '123456');
+      expect((result as SignUpNeeded).signupToken, 'pass-1');
+      expect(api.hasSession, isFalse);
+      expect(backend.requests, hasLength(1));
+    });
+
+    test('completing sign-up sends the token, role and name, and signs in', () async {
+      final backend = FakeBackend(withDefaults: false)
+        ..on('POST /auth/complete-signup', (_) => Reply(
+          201,
+          {'accessToken': 'a', 'user': userJson('buyer')},
+          {'set-cookie': 'inf_rt=refresh-1; Path=/api/v1/auth; HttpOnly'},
+        ));
+      final api = backend.api();
+      final user = await AuthService(api).completeSignup(
+        signupToken: 'pass-1',
         role: UserRole.buyer,
+        name: 'Chai Co',
       );
-      expect(backend.bodyOf(backend.requests.single)['role'], 'buyer');
+      expect(user.role, UserRole.buyer);
+      expect(api.hasSession, isTrue);
+      expect(backend.bodyOf(backend.requests.single), {
+        'signupToken': 'pass-1',
+        'role': 'buyer',
+        'name': 'Chai Co',
+      });
+    });
+
+    test('an expired or used sign-up token asks for a new code', () async {
+      Future<void> complete(Reply reply) => authOver(
+        FakeBackend(withDefaults: false)..on('POST /auth/complete-signup', (_) => reply),
+      ).completeSignup(signupToken: 'x', role: UserRole.creator, name: 'Asha');
+
+      for (final reply in [
+        Reply.error(401, 'SIGNUP_SESSION_INVALID', 'Expired'),
+        Reply.error(409, 'ACCOUNT_EXISTS', 'Exists'),
+      ]) {
+        await expectLater(complete(reply), throwsA(isA<SignUpExpiredException>()));
+      }
+      await expectLater(
+        complete(Reply.error(429, 'RATE_LIMITED', 'Too many')),
+        throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Too many')),
+      );
     });
   });
 

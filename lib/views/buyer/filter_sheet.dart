@@ -6,15 +6,14 @@ import '../../models/catalog.dart';
 import '../../models/creator_listing.dart';
 import '../../viewmodels/buyer_view_model.dart';
 import '../../widgets/gradient_button.dart';
+import '../../widgets/glass_sheet.dart';
 
 /// Returns the chosen filter, or null when the sheet is dismissed.
 Future<CreatorFilter?> showFilterSheet(
   BuildContext context,
   BuyerViewModel viewModel,
-) => showModalBottomSheet<CreatorFilter>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
+) => showGlassSheet<CreatorFilter>(
+  context,
   builder: (_) => _FilterSheet(viewModel),
 );
 
@@ -65,6 +64,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 12, 0),

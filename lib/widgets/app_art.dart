@@ -6,6 +6,18 @@ import 'package:flutter/material.dart';
 import '../core/constants/app_assets.dart';
 import '../core/theme/app_colors.dart';
 import '../models/creator_listing.dart';
+import 'motion.dart';
+
+/// Fades a picture in if it was not decoded in time for its first frame.
+Widget _fadeIn(BuildContext context, Widget child, int? frame, bool ready) =>
+    ready
+    ? child
+    : AnimatedOpacity(
+        opacity: frame == null ? 0 : 1,
+        duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.swap,
+        curve: Curves.easeOut,
+        child: child,
+      );
 
 /// Shows an illustration decoded near its display size. The source files are
 /// over 1000 px, so decoding them in full for every card would waste memory.
@@ -82,6 +94,7 @@ class ArtImage extends StatelessWidget {
         height: height,
         fit: fit,
         alignment: alignment,
+        frameBuilder: _fadeIn,
         excludeFromSemantics: true,
         filterQuality: FilterQuality.medium,
       );
@@ -172,6 +185,8 @@ const _crops = {
   ),
 };
 
+const _night = Color(0xFF3A2A66);
+
 const _tints = {
   CreatorAvatar.shades: Color(0xFFEBDDFF),
   CreatorAvatar.selfie: Color(0xFFD9E8FF),
@@ -192,7 +207,14 @@ class CharacterPortrait extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final crop = _crops[avatar]!;
-    final tint = _tints[avatar]!;
+    // Pastel in light mode and dusky in dark, so that a page of portraits
+    // does not glare. A baked-in background cannot go dark: the tint falls on
+    // the character too.
+    final tint = Color.lerp(
+      _tints[avatar],
+      _night,
+      crop.opaque ? 0 : 0.72 * context.colors.darkness,
+    )!;
     return ColoredBox(
       color: tint,
       child: LayoutBuilder(
@@ -219,6 +241,7 @@ class CharacterPortrait extends StatelessWidget {
                       policy: ResizeImagePolicy.fit,
                     ),
                     fit: BoxFit.fill,
+                    frameBuilder: _fadeIn,
                     color: crop.opaque ? tint : null,
                     colorBlendMode: crop.opaque ? BlendMode.multiply : null,
                     excludeFromSemantics: true,
@@ -246,7 +269,7 @@ class CharacterAvatar extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: 2),
+      border: Border.all(color: context.colors.frame, width: 2),
       boxShadow: [
         BoxShadow(
           color: AppColors.primaryDeep.withValues(alpha: 0.16),
@@ -256,5 +279,59 @@ class CharacterAvatar extends StatelessWidget {
       ],
     ),
     child: ClipOval(child: CharacterPortrait(avatar)),
+  );
+}
+
+/// Carries a creator's picture from their card to the avatar on their
+/// profile, and back. The rounded square becomes a circle on the way.
+class CreatorPortraitHero extends StatelessWidget {
+  const CreatorPortraitHero({
+    super.key,
+    required this.creatorId,
+    required this.avatar,
+    required this.child,
+    this.radius,
+  });
+
+  final String creatorId;
+  final CreatorAvatar avatar;
+  final Widget child;
+
+  /// Corners of [child], or null when it is a circle.
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) => Hero(
+    tag: ('creator', creatorId),
+    transitionOnUserGestures: true,
+    flightShuttleBuilder: (_, animation, direction, from, to) {
+      final card = direction == HeroFlightDirection.push ? from : to;
+      // Drawn at the card's size and scaled, so that the picture is not
+      // decoded again for every size on the way.
+      final size = (card.findRenderObject()! as RenderBox).size;
+      final corner =
+          (card.findAncestorWidgetOfExactType<CreatorPortraitHero>()?.radius ??
+          18);
+      final picture = FittedBox(
+        fit: BoxFit.cover,
+        clipBehavior: Clip.hardEdge,
+        child: SizedBox.fromSize(size: size, child: CharacterPortrait(avatar)),
+      );
+      return AnimatedBuilder(
+        animation: animation,
+        builder: (context, child) => LayoutBuilder(
+          builder: (context, constraints) => ClipRRect(
+            borderRadius: BorderRadius.circular(
+              corner +
+                  (constraints.biggest.shortestSide / 2 - corner) *
+                      animation.value,
+            ),
+            child: child,
+          ),
+        ),
+        child: picture,
+      );
+    },
+    child: child,
   );
 }

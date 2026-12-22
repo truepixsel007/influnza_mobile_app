@@ -6,18 +6,15 @@ import '../../core/constants/app_assets.dart';
 import '../../core/navigation/app_navigation.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/app_typography.dart';
-import '../../models/social_platform.dart';
 import '../../models/user_role.dart';
 import '../../viewmodels/login_view_model.dart';
 import '../../widgets/app_art.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/glossy_icon.dart';
 import '../../widgets/gradient_button.dart';
-import '../../widgets/segmented_tabs.dart';
-import '../../widgets/social_icon.dart';
 import '../buyer/buyer_home_screen.dart';
 import 'otp_verification_screen.dart';
+import '../../widgets/glass_panel.dart';
 
 class PhoneLoginScreen extends StatefulWidget {
   const PhoneLoginScreen({super.key, this.initialRole = UserRole.creator});
@@ -31,27 +28,22 @@ class PhoneLoginScreen extends StatefulWidget {
 class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   late final _viewModel = LoginViewModel(
     AppScope.of(context).auth,
-    initialRole: widget.initialRole,
+    role: widget.initialRole,
   );
   final _phoneController = TextEditingController();
-  final _nameController = TextEditingController();
 
   @override
   void dispose() {
     _phoneController.dispose();
-    _nameController.dispose();
     _viewModel.dispose();
     super.dispose();
   }
 
   Future<void> _sendOtp() async {
     FocusScope.of(context).unfocus();
-    final sent = await _viewModel.sendOtp(
-      _phoneController.text,
-      name: _nameController.text,
-    );
+    final sent = await _viewModel.sendOtp(_phoneController.text);
     if (sent == null || !mounted) return;
-    await context.push<void>(OtpVerificationScreen(sent: sent));
+    context.push<void>(OtpVerificationScreen(sent: sent));
   }
 
   void _browseAsGuest() {
@@ -69,7 +61,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
             listenable: _viewModel,
             builder: (context, _) {
               final role = _viewModel.role;
-              final creating = _viewModel.isCreatingAccount;
               return ListView(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                 children: [
@@ -86,41 +77,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    creating
-                        ? 'Create your account. Choose how you’ll use INFLUNZA.'
-                        : role == UserRole.creator
-                        ? 'Sign in to manage bookings and campaigns.'
-                        : 'Sign in to book creators for your brand.',
-                    style: context.text.bodyLarge.muted,
+                    'Enter your mobile number to sign in or create an account.',
+                    style: context.text.bodyLarge.muted(context),
                   ),
                   const SizedBox(height: 22),
-                  SegmentedTabs<UserRole>(
-                    values: UserRole.values,
-                    selected: role,
-                    labelOf: (role) => role.label,
-                    onSelected: _viewModel.selectRole,
-                  ),
-                  const SizedBox(height: 18),
-                  if (creating) ...[
-                    TextField(
-                      controller: _nameController,
-                      textInputAction: TextInputAction.next,
-                      textCapitalization: TextCapitalization.words,
-                      autofillHints: const [AutofillHints.name],
-                      onChanged: (_) => _viewModel.clearError(),
-                      decoration: InputDecoration(
-                        hintText: role == UserRole.creator
-                            ? 'Your name'
-                            : 'Your name or brand name',
-                        errorText: _viewModel.nameError,
-                        prefixIcon: const Icon(
-                          Icons.person_rounded,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
                   TextField(
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
@@ -143,44 +103,31 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                   ),
                   const SizedBox(height: 16),
                   GradientButton(
-                    label: creating ? 'Create account' : 'Send OTP',
+                    label: 'Send OTP',
                     isLoading: _viewModel.isSending,
                     onPressed: _sendOtp,
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: TextButton(
-                      onPressed: () =>
-                          _viewModel.setCreatingAccount(!creating),
-                      child: Text(
-                        creating
-                            ? 'I already have an account'
-                            : 'New to INFLUNZA? Create an account',
-                      ),
+                      onPressed: _browseAsGuest,
+                      child: const Text('Browse creators without signing in'),
                     ),
                   ),
-                  if (role == UserRole.buyer)
-                    Padding(
-                      padding: EdgeInsets.zero,
-                      child: TextButton(
-                        onPressed: _browseAsGuest,
-                        child: const Text('Browse creators without signing in'),
-                      ),
-                    ),
                   const SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.lock_rounded,
                         size: 15,
-                        color: AppColors.success,
+                        color: context.colors.success,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           'We text you a one-time code. No passwords.',
-                          style: context.text.bodySmall.muted,
+                          style: context.text.bodySmall.muted(context),
                         ),
                       ),
                     ],
@@ -211,14 +158,10 @@ class _RoleArt extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          Container(
-            height: height * 0.78,
-            decoration: BoxDecoration(
-              gradient: AppColors.heroGradient,
-              borderRadius: BorderRadius.circular(AppRadii.hero),
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: AppShadows.soft,
-            ),
+          GlassPanel(
+            borderRadius: BorderRadius.circular(AppRadii.hero),
+            gradient: context.colors.heroGradient,
+            child: SizedBox(width: double.infinity, height: height * 0.78),
           ),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 320),
@@ -271,7 +214,7 @@ class _DialCode extends StatelessWidget {
         const SizedBox(width: 8),
         Text('+91', style: context.text.titleMedium?.copyWith(fontSize: 17)),
         const SizedBox(width: 12),
-        Container(width: 1, height: 22, color: AppColors.outline),
+        Container(width: 1, height: 22, color: context.colors.outline),
       ],
     ),
   );

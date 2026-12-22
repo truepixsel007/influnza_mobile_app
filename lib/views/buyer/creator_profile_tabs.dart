@@ -8,6 +8,7 @@ import '../../models/creator_listing.dart';
 import '../../widgets/app_art.dart';
 import '../../widgets/campaign_widgets.dart';
 import '../../widgets/category_visuals.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/soft_card.dart';
 
 /// Star with a score, e.g. beside a name.
@@ -39,12 +40,10 @@ class PortfolioGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => items.isEmpty
-      ? SoftCard(
-          child: Text(
-            'Recent posts appear here once the creator’s Instagram is connected.',
-            textAlign: TextAlign.center,
-            style: context.text.bodyMedium.muted,
-          ),
+      ? const EmptyNote(
+          'Recent posts appear here once the creator’s Instagram is connected.',
+          icon: Icons.photo_library_rounded,
+          tone: IconTone.blue,
         )
       : GridView.builder(
     shrinkWrap: true,
@@ -134,12 +133,10 @@ class ReviewList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => page.reviews.isEmpty
-      ? SoftCard(
-          child: Text(
-            'No reviews yet.',
-            textAlign: TextAlign.center,
-            style: context.text.bodyMedium.muted,
-          ),
+      ? const EmptyNote(
+          'No reviews yet. Brands can leave one once a booking is complete.',
+          icon: Icons.star_rounded,
+          tone: IconTone.orange,
         )
       : SoftCard(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -154,7 +151,7 @@ class ReviewList extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   '${page.count} ${page.count == 1 ? 'review' : 'reviews'}',
-                  style: context.text.bodySmall.muted,
+                  style: context.text.bodySmall.muted(context),
                 ),
               ],
             ),
@@ -186,11 +183,12 @@ class ReviewList extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text(review.text, style: context.text.bodyMedium),
+                      if (review.text.isNotEmpty)
+                        Text(review.text, style: context.text.bodyMedium),
                       const SizedBox(height: 2),
                       Text(
                         timeAgo(review.date),
-                        style: context.text.bodySmall.muted,
+                        style: context.text.bodySmall.muted(context),
                       ),
                     ],
                   ),
@@ -220,7 +218,7 @@ class _Stars extends StatelessWidget {
             size: 16,
             color: star <= rating
                 ? const Color(0xFFF59E0B)
-                : AppColors.disabled,
+                : context.colors.disabled,
           ),
       ],
     ),
@@ -250,7 +248,8 @@ class AboutCard extends StatelessWidget {
         if (creator.location.isNotEmpty) _row(context, 'Location', creator.location),
         if (creator.languages.isNotEmpty)
           _row(context, 'Languages', creator.languages.join(', ')),
-        _row(context, 'Completed deals', '${creator.dealsCompleted}'),
+        if (creator.dealsCompleted case final completed?)
+          _row(context, 'Completed deals', '$completed'),
         if (details.joinedAt != null)
           _row(context, 'Joined', '${details.joinedAt!.year}'),
       ],
@@ -261,7 +260,7 @@ class AboutCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: context.text.bodyMedium.muted)),
+        Expanded(child: Text(label, style: context.text.bodyMedium.muted(context))),
         const SizedBox(width: 12),
         Flexible(
           child: Text(

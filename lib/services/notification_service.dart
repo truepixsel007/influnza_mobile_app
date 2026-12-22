@@ -8,15 +8,26 @@ class NotificationService {
 
   final ApiClient _api;
 
-  /// Newest first.
-  Future<List<AppNotification>> list({bool unreadOnly = false, int limit = 30}) async =>
-      listOf(
-        await _api.get('/notifications', query: {
-          if (unreadOnly) 'unread': 'true',
-          'limit': limit,
-        }),
-        ['notifications'],
-      ).map(AppNotification.fromJson).toList();
+  /// The latest notifications, newest first, and how many are unread in all,
+  /// which can be more than the unread ones on this page.
+  Future<({List<AppNotification> items, int unread})> list({
+    bool unreadOnly = false,
+    int limit = 30,
+  }) async {
+    final body = await _api.get('/notifications', query: {
+      if (unreadOnly) 'unread': 'true',
+      'limit': limit,
+    });
+    final items = listOf(
+      body,
+      ['notifications'],
+    ).map(AppNotification.fromJson).toList();
+    final json = body is Map ? body.cast<String, dynamic>() : const <String, dynamic>{};
+    return (
+      items: items,
+      unread: json.integer(['unreadCount']) ?? items.where((n) => !n.read).length,
+    );
+  }
 
   Future<int> unreadCount() async {
     final body = await _api.get('/notifications/unread-count');

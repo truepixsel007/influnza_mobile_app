@@ -5,10 +5,17 @@ import 'payment_gateway.dart';
 /// Booking and balance payments (`/checkout`), finished with Razorpay
 /// Checkout, or with the mock gateway in local development.
 class PaymentService {
-  PaymentService(this._api, this._gateway);
+  PaymentService(
+    this._api,
+    this._gateway, {
+    this.retryDelay = const Duration(seconds: 2),
+  });
 
   final ApiClient _api;
   final PaymentGateway _gateway;
+
+  /// The wait before confirming a payment again, longer each time.
+  final Duration retryDelay;
 
   /// Starts paying for the whole cart. The brief is copied to every order.
   Future<CheckoutSession> checkoutCart({
@@ -39,8 +46,28 @@ class PaymentService {
       description: description,
       prefill: {...session.gateway.prefill, ...prefill},
     );
-    return CheckoutResult.fromJson(
-      await _api.post('/checkout/$id/verify', body: payment.toJson()),
-    );
+    return _verify(id, payment);
+  }
+
+  /// Confirms a payment Razorpay has taken. Confirming twice is safe, so a
+  /// lost connection is tried again: the brand has already paid.
+  Future<CheckoutResult> _verify(String id, GatewayPayment payment) async {
+    const tries = 3;
+    for (var attempt = 1; ; attempt++) {
+      try {
+        return CheckoutResult.fromJson(
+          await _api.post('/checkout/$id/verify', body: payment.toJson()),
+        );
+      } on ApiException catch (e) {
+        if (!e.isNetwork) rethrow;
+        if (attempt == tries) {
+          throw const ApiException(
+            'Your payment went through, but we couldn’t confirm it yet. '
+            'Check your orders in a few minutes before paying again.',
+          );
+        }
+        await Future<void>.delayed(retryDelay * attempt);
+      }
+    }
   }
 }

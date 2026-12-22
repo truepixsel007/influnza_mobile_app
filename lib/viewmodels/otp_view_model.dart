@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import '../models/app_user.dart';
 import '../services/auth_service.dart';
 import 'base_view_model.dart';
 import 'login_view_model.dart';
@@ -27,7 +26,7 @@ class OtpViewModel extends BaseViewModel {
   String? _error;
   int _secondsLeft = resendDelay;
   int _failures = 0;
-  AppUser? _user;
+  OtpResult? _result;
 
   String get phone => _sent.phone;
   OtpStatus get status => _status;
@@ -35,11 +34,9 @@ class OtpViewModel extends BaseViewModel {
   String? get error => _error;
   int get secondsLeft => _secondsLeft;
 
-  /// The signed-in user once the code is accepted.
-  AppUser? get user => _user;
-
-  /// True when the code started a new account.
-  bool get isNewAccount => _challenge.purpose == OtpPurpose.register;
+  /// Set once the code is accepted: a signed-in user, or a new number that
+  /// still has to sign up.
+  OtpResult? get result => _result;
 
   bool get canResend =>
       _secondsLeft == 0 &&
@@ -71,11 +68,7 @@ class OtpViewModel extends BaseViewModel {
     _error = null;
     notifyListeners();
     try {
-      _user = await _auth.verifyOtp(
-        phone: _sent.phone,
-        code: _code,
-        purpose: _challenge.purpose,
-      );
+      _result = await _auth.verifyOtp(phone: _sent.phone, code: _code);
       _status = OtpStatus.success;
       _timer?.cancel();
       return true;
@@ -97,13 +90,7 @@ class OtpViewModel extends BaseViewModel {
     _startCountdown();
     notifyListeners();
     try {
-      _challenge = _challenge.purpose == OtpPurpose.register
-          ? await _auth.register(
-              phone: _sent.phone,
-              name: _sent.name ?? '',
-              role: _sent.role,
-            )
-          : await _auth.login(phone: _sent.phone);
+      _challenge = await _auth.login(phone: _sent.phone);
       notifyListeners();
       return true;
     } on ServiceException catch (e) {

@@ -5,60 +5,44 @@ import 'base_view_model.dart';
 
 /// A sent code, and what the OTP screen needs to check it.
 class SentCode {
-  const SentCode({required this.phone, required this.role, required this.challenge, this.name});
+  const SentCode({
+    required this.phone,
+    required this.role,
+    required this.challenge,
+  });
 
   final String phone;
+
+  /// The side the user came in on. A new account starts with it selected; an
+  /// existing one keeps its own role.
   final UserRole role;
   final OtpChallenge challenge;
-  final String? name;
 }
 
+/// Asks for a mobile number and sends it a code. New and returning users
+/// start here alike; the code decides which they are.
 class LoginViewModel extends BaseViewModel {
-  LoginViewModel(this._auth, {UserRole initialRole = UserRole.creator})
-    : _role = initialRole;
+  LoginViewModel(this._auth, {this.role = UserRole.creator});
 
   final AuthService _auth;
-  UserRole _role;
-  bool _creatingAccount = false;
+  final UserRole role;
   bool _isSending = false;
   String? _error;
-  String? _nameError;
 
-  UserRole get role => _role;
-
-  /// True for a new account, which needs a name and a role.
-  bool get isCreatingAccount => _creatingAccount;
   bool get isSending => _isSending;
   String? get error => _error;
-  String? get nameError => _nameError;
-
-  void selectRole(UserRole role) {
-    if (_role == role) return;
-    _role = role;
-    notifyListeners();
-  }
-
-  void setCreatingAccount(bool value) {
-    if (_creatingAccount == value) return;
-    _creatingAccount = value;
-    _error = null;
-    _nameError = null;
-    notifyListeners();
-  }
 
   void clearError() {
-    if (_error == null && _nameError == null) return;
+    if (_error == null) return;
     _error = null;
-    _nameError = null;
     notifyListeners();
   }
 
   /// Returns the sent code once the API has sent it, or null on failure.
-  Future<SentCode?> sendOtp(String input, {String name = ''}) async {
+  Future<SentCode?> sendOtp(String input) async {
     if (_isSending) return null;
     _error = Validators.mobile(input);
-    _nameError = _creatingAccount ? Validators.name(name) : null;
-    if (_error != null || _nameError != null) {
+    if (_error != null) {
       notifyListeners();
       return null;
     }
@@ -66,15 +50,8 @@ class LoginViewModel extends BaseViewModel {
     _isSending = true;
     notifyListeners();
     try {
-      final challenge = _creatingAccount
-          ? await _auth.register(phone: phone, name: name.trim(), role: _role)
-          : await _auth.login(phone: phone);
-      return SentCode(
-        phone: phone,
-        role: _role,
-        challenge: challenge,
-        name: _creatingAccount ? name.trim() : null,
-      );
+      final challenge = await _auth.login(phone: phone);
+      return SentCode(phone: phone, role: role, challenge: challenge);
     } on ServiceException catch (e) {
       _error = e.message;
       return null;

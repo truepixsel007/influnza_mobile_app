@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../../services/service_exception.dart';
 import '../config/api_config.dart';
+import 'api_logger.dart';
 import 'json.dart';
 import 'token_storage.dart';
 
@@ -160,9 +161,11 @@ class ApiClient {
       await postSession('/auth/refresh');
       return _accessToken != null;
     } on ApiException catch (e) {
-      // A network failure keeps the saved token for the next try.
-      if (!e.isNetwork) await clearSession();
-      if (e.isNetwork) rethrow;
+      // Only a refused token ends the session. A lost connection, a rate
+      // limit or a server fault keeps it for the next try.
+      final refused = const {400, 401, 403}.contains(e.status);
+      if (!refused) rethrow;
+      await clearSession();
       return false;
     }
   }
@@ -197,7 +200,7 @@ class ApiClient {
     bool auth = true,
   }) async {
     if (auth && _accessToken == null && _refreshToken != null) {
-      await refresh();
+      if (!await refresh()) _endSession();
     }
     var response = await _sendRaw(
       method,
@@ -217,17 +220,21 @@ class ApiClient {
           auth: auth,
         );
       } else {
-        onSessionExpired?.call();
-        throw const ApiException(
-          'Your session has ended. Sign in again.',
-          status: 401,
-          code: 'SESSION_EXPIRED',
-        );
+        _endSession();
       }
     }
     final decoded = _decode(response);
     if (response.statusCode >= 400) throw _error(response, decoded);
     return decoded;
+  }
+
+  Never _endSession() {
+    onSessionExpired?.call();
+    throw const ApiException(
+      'Your session has ended. Sign in again.',
+      status: 401,
+      code: 'SESSION_EXPIRED',
+    );
   }
 
   Future<http.Response> _sendRaw(
@@ -253,32 +260,60 @@ class ApiClient {
       request.body = jsonEncode(body);
     }
     try {
-      final streamed = await _http.send(request).timeout(timeout);
-      return await http.Response.fromStream(streamed).timeout(timeout);
+      return await _exchange(request, timeout);
     } on TimeoutException {
       throw const ApiException(
         'The server is taking too long to answer. Try again.',
       );
-    } on http.ClientException {
+    } on Exception {
+      // A ClientException, or a failed TLS handshake, which http passes on
+      // as it is.
       throw const ApiException(
         'Can’t reach Influenzaa. Check your connection and try again.',
       );
     }
   }
 
+  /// Sends [request] and reads the whole answer, logging both in debug
+  /// builds. Failures are logged and passed on as they are.
+  Future<http.Response> _exchange(
+    http.BaseRequest request,
+    Duration timeout, {
+    String? fileName,
+  }) async {
+    final log = ApiLogger.start(request, fileName: fileName);
+    try {
+      final streamed = await _http.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(
+        streamed,
+      ).timeout(timeout);
+      log?.answered(response);
+      return response;
+    } on TimeoutException {
+      log?.failed('TIMEOUT', 'No answer within ${timeout.inSeconds} s');
+      rethrow;
+    } catch (e) {
+      log?.failed('NO CONNECTION', e);
+      rethrow;
+    }
+  }
+
   /// Uploads [bytes] straight to storage with a signed URL. The URL is used
-  /// exactly as given and gets no access token.
+  /// exactly as given and gets no access token. [fileName] is for the log.
   Future<void> upload(
     String url,
     List<int> bytes, {
     Map<String, String> headers = const {},
+    String fileName = 'file',
   }) async {
     final request = http.Request('PUT', Uri.parse(url))
       ..headers.addAll(headers)
       ..bodyBytes = bytes;
     try {
-      final response = await http.Response.fromStream(
-        await _http.send(request).timeout(const Duration(minutes: 10)),
+      final response = await _exchange(
+        request,
+        const Duration(minutes: 10),
+        fileName: fileName,
       );
       if (response.statusCode >= 300) {
         throw ApiException(
@@ -320,7 +355,14 @@ class ApiClient {
     final status = response.statusCode;
     final error = body is Map ? objectOf(body, ['error']) : const <String, dynamic>{};
     final code = error.str(['code']);
-    final message = error.str(['message']);
+    // With refused fields the message only says that some are invalid; the
+    // details say which, in words meant for the user.
+    final fields = {
+      if (error['details'] case final List<dynamic> details)
+        for (final detail in details)
+          if (detail case {'message': final String message}) message,
+    };
+    final message = fields.isEmpty ? error.str(['message']) : fields.join('\n');
     return ApiException(
       message ?? _fallbackMessage(status),
       status: status,

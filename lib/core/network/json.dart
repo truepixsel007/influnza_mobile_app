@@ -17,6 +17,16 @@ extension JsonRead on Json {
     return null;
   }
 
+  /// The first of [keys] whose value [read] understands. A field of another
+  /// type is passed over: `rating` may be a number or `{average, count}`.
+  T? _first<T>(List<String> keys, T? Function(Object? value) read) {
+    for (final key in keys) {
+      final value = read(_path(key));
+      if (value != null) return value;
+    }
+    return null;
+  }
+
   Object? _path(String key) {
     if (!key.contains('.')) return this[key];
     Object? current = this;
@@ -27,23 +37,21 @@ extension JsonRead on Json {
     return current;
   }
 
-  String? str(List<String> keys) {
-    final value = pick(keys);
-    if (value == null) return null;
-    if (value is String) return value.isEmpty ? null : value;
-    if (value is num || value is bool) return '$value';
-    return null;
-  }
+  String? str(List<String> keys) => _first(keys, (value) => switch (value) {
+    String() => value.isEmpty ? null : value,
+    num() || bool() => '$value',
+    _ => null,
+  });
 
   String text(List<String> keys, [String fallback = '']) =>
       str(keys) ?? fallback;
 
-  int? integer(List<String> keys) => asInt(pick(keys));
+  int? integer(List<String> keys) => _first(keys, asInt);
 
   int whole(List<String> keys, [int fallback = 0]) =>
       integer(keys) ?? fallback;
 
-  double? decimal(List<String> keys) => asDouble(pick(keys));
+  double? decimal(List<String> keys) => _first(keys, asDouble);
 
   bool flag(List<String> keys, [bool fallback = false]) {
     final value = pick(keys);
@@ -53,12 +61,12 @@ extension JsonRead on Json {
     return fallback;
   }
 
-  DateTime? date(List<String> keys) => asDate(pick(keys));
+  DateTime? date(List<String> keys) => _first(keys, asDate);
 
-  Json? obj(List<String> keys) {
-    final value = pick(keys);
-    return value is Map ? value.cast<String, dynamic>() : null;
-  }
+  Json? obj(List<String> keys) => _first(
+    keys,
+    (value) => value is Map ? value.cast<String, dynamic>() : null,
+  );
 
   List<Json> objects(List<String> keys) => asObjects(pick(keys));
 

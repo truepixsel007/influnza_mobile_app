@@ -13,6 +13,7 @@ import '../viewmodels/cart_view_model.dart';
 import '../viewmodels/creator_setup_view_model.dart';
 import '../viewmodels/notifications_view_model.dart';
 import '../viewmodels/session_view_model.dart';
+import '../viewmodels/theme_view_model.dart';
 import 'network/api_client.dart';
 
 /// Services and app-wide view models, all over one [ApiClient].
@@ -43,6 +44,10 @@ class AppDependencies {
   late final PaymentService payments;
 
   final session = SessionViewModel();
+
+  /// Light or dark mode. Kept when the user signs out: it belongs to the
+  /// phone, not the account.
+  final theme = ThemeViewModel();
   late final CartViewModel cart;
   late final NotificationsViewModel notifications;
 
@@ -75,6 +80,7 @@ class AppDependencies {
   void dispose() {
     _creatorSetup?.dispose();
     session.dispose();
+    theme.dispose();
     cart.dispose();
     notifications.dispose();
   }
