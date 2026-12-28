@@ -85,13 +85,16 @@ class GradientButton extends StatelessWidget {
                     )
                   else ...[
                     Flexible(
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.style(
-                          color: foreground,
-                          size: compact ? 13.5 : 16.5,
-                          weight: FontWeight.w700,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: AppTypography.style(
+                            color: foreground,
+                            size: compact ? 13.5 : 16.5,
+                            weight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),

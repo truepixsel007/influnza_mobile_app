@@ -95,15 +95,21 @@ Future<T?> showGlassDialog<T>(
 
 /// The pane inside a [showGlassDialog].
 class GlassDialog extends StatelessWidget {
-  const GlassDialog({super.key, required this.child});
+  const GlassDialog({super.key, required this.child, this.featured = false});
 
   final Widget child;
 
+  /// Brighter glass with rounder corners, a soft lavender edge and a shadow
+  /// that lifts it off the page.
+  final bool featured;
+
   static const _radius = BorderRadius.all(Radius.circular(28));
+  static const _featuredRadius = BorderRadius.all(Radius.circular(30));
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    if (featured) return _featured(colors);
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -118,4 +124,40 @@ class GlassDialog extends StatelessWidget {
       ),
     );
   }
+
+  Widget _featured(AppPalette colors) => Dialog(
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: _featuredRadius,
+        boxShadow: [
+          // Only around the pane: it would show through the glass.
+          BoxShadow(
+            color: colors.shadow,
+            blurRadius: 36,
+            offset: const Offset(0, 14),
+            blurStyle: BlurStyle.outer,
+          ),
+        ],
+      ),
+      child: CustomPaint(
+        painter: GlassBody(
+          _featuredRadius,
+          LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              colors.sheet.withValues(alpha: 0.97),
+              colors.sheetEnd.withValues(alpha: 0.93),
+            ],
+          ),
+          gloss: 0,
+        ),
+        foregroundPainter: GlassRim(_featuredRadius, color: colors.outline),
+        child: child,
+      ),
+    ),
+  );
 }

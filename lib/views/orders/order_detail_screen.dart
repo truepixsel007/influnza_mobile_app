@@ -27,6 +27,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import '../../widgets/glass_sheet.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// One order, for the brand who placed it or the creator who received it.
 /// The buttons follow the `actions` the API sends, so they always match
@@ -270,7 +271,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       header: StatefulBuilder(
         builder: (context, setState) => Wrap(
           spacing: 8,
-          runSpacing: 8,
           children: [
             for (final option in DisputeReason.values)
               ChoiceChip(
@@ -424,20 +424,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   GlossyIcon(icon, tone: tone, size: 42),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(order.serviceTitle, style: context.text.titleMedium),
-                        Text(
-                          _isCreator ? order.brandName : order.creatorName,
-                          style: context.text.bodySmall.muted(context),
-                        ),
-                      ],
+                    child: TrailingRow(
+                      trailing: StatusPill(
+                        _isCreator
+                            ? order.status.label
+                            : order.status.brandLabel,
+                        tone: _tone(order.status),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            order.serviceTitle,
+                            style: context.text.titleMedium,
+                          ),
+                          Text(
+                            _isCreator ? order.brandName : order.creatorName,
+                            style: context.text.bodySmall.muted(context),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  StatusPill(
-                    _isCreator ? order.status.label : order.status.brandLabel,
-                    tone: _tone(order.status),
                   ),
                 ],
               ),
@@ -677,14 +684,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ];
     if (buttons.isEmpty) return null;
     return BottomActionBar(
-      child: Row(
-        children: [
-          for (final (i, button) in buttons.indexed) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: button),
-          ],
-        ],
-      ),
+      child: EqualRow(gap: 10, buttons: true, children: buttons),
     );
   }
 
@@ -710,8 +710,14 @@ class _Row extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: context.text.bodyMedium.muted(context))),
-        Text(value, style: strong ? context.text.titleMedium : context.text.titleSmall),
+        Expanded(
+          child: Text(label, style: context.text.bodyMedium.muted(context)),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          value,
+          style: strong ? context.text.titleMedium : context.text.titleSmall,
+        ),
       ],
     ),
   );

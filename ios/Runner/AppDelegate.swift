@@ -17,3 +17,4 @@ import UIKit
     GeneratedPluginRegistrant.register(with: registry)
   }
 }
+

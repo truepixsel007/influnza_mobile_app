@@ -56,7 +56,8 @@ abstract final class ApiConfig {
 
   // Development: Render वाला सर्वर। (पहली request में ~30 सेकंड लग सकते हैं,
   // क्योंकि Render का सर्वर सो जाता है और जागने में समय लेता है।)
-  static const String developmentUrl = 'https://influnza-api.onrender.com';
+  static const String developmentUrl = 'https://influnza-api-3ofd.onrender.com';
+  // static const String developmentUrl = 'https://influnza-api.onrender.com';
 
   // Testing: ऑफ़िस नेटवर्क का सर्वर। फ़ोन उसी Wi-Fi पर होना चाहिए।
   static const String testingUrl = 'http://192.168.1.44:4000';

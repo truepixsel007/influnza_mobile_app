@@ -122,29 +122,7 @@ class BuyerDashboardView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, niche) in viewModel.niches.take(5).indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      final (icon, tone) = nicheVisual(niche);
-                      return ActionTile(
-                        label: niche.label,
-                        icon: icon,
-                        tone: tone,
-                        onTap: () => onSearch(niche),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+        _NicheTiles(viewModel.niches.take(5).toList(), onSearch: onSearch),
         SectionHeader('Top creators', onAction: () => onSearch(null)),
         if (viewModel.topCreators.isEmpty)
           const EmptyNote(
@@ -241,4 +219,56 @@ class BuyerDashboardSkeleton extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Shortcuts to the niches, all in view where they fit. Where they would be
+/// too narrow to read, they keep their size and scroll sideways.
+class _NicheTiles extends StatelessWidget {
+  const _NicheTiles(this.niches, {required this.onSearch});
+
+  final List<Niche> niches;
+  final ValueChanged<Niche?> onSearch;
+
+  static const _gap = 8.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final share = (width - _gap * (niches.length - 1)) / niches.length;
+      final least = MediaQuery.textScalerOf(context).scale(62);
+      final fits = share >= least;
+      // Leaves the last tile half in view, to show that the row scrolls.
+      final shown = ((width + _gap) / (least + _gap)).floor() - 0.5;
+      final tile = fits ? share : width / shown - _gap;
+      final row = IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, niche) in niches.indexed) ...[
+              if (i > 0) const SizedBox(width: _gap),
+              SizedBox(width: tile, child: _tile(niche)),
+            ],
+          ],
+        ),
+      );
+      return fits
+          ? row
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: row,
+            );
+    },
+  );
+
+  Widget _tile(Niche niche) {
+    final (icon, tone) = nicheVisual(niche);
+    return ActionTile(
+      label: niche.label,
+      icon: icon,
+      tone: tone,
+      onTap: () => onSearch(niche),
+    );
+  }
 }

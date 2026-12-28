@@ -16,6 +16,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/status_widgets.dart';
 import 'creator_profile_tabs.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// A creator's application as the brand reviews it. The creator stays masked
 /// until hired and paid.
@@ -110,36 +111,41 @@ class ApplicationCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(_name, style: context.text.titleMedium),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified_rounded,
-                                size: 16,
-                                color: AppColors.primary,
-                                semanticLabel: 'Verified',
-                              ),
-                            ],
-                          ),
-                          Text(
-                            [
-                              if (creator != null && creator.location.isNotEmpty)
-                                creator.location,
-                              timeAgo(application.appliedAt),
-                            ].join(' · '),
-                            style: context.text.bodySmall.muted(context),
-                          ),
-                        ],
+                      child: TrailingRow(
+                        trailing: ApplicationStatusPill(status),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    _name,
+                                    style: context.text.titleMedium,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 16,
+                                  color: AppColors.primary,
+                                  semanticLabel: 'Verified',
+                                ),
+                              ],
+                            ),
+                            Text(
+                              [
+                                if (creator != null &&
+                                    creator.location.isNotEmpty)
+                                  creator.location,
+                                timeAgo(application.appliedAt),
+                              ].join(' · '),
+                              style: context.text.bodySmall.muted(context),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    ApplicationStatusPill(status),
                   ],
                 ),
               ),
@@ -173,36 +179,30 @@ class ApplicationCard extends StatelessWidget {
             if (status == ApplicationStatus.pending ||
                 status == ApplicationStatus.shortlisted) ...[
               const SizedBox(height: 12),
-              Row(
+              EqualRow(
+                buttons: true,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
+                  OutlinedButton(
+                    style: compactOutlined,
+                    onPressed: busy
+                        ? null
+                        : () => _decide(context, ApplicationStatus.passed),
+                    child: const Text('Pass'),
+                  ),
+                  if (status == ApplicationStatus.pending)
+                    OutlinedButton(
                       style: compactOutlined,
                       onPressed: busy
                           ? null
-                          : () => _decide(context, ApplicationStatus.passed),
-                      child: const Text('Pass'),
+                          : () =>
+                                _decide(context, ApplicationStatus.shortlisted),
+                      child: const Text('Shortlist'),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  if (status == ApplicationStatus.pending)
-                    Expanded(
-                      child: OutlinedButton(
-                        style: compactOutlined,
-                        onPressed: busy
-                            ? null
-                            : () => _decide(context, ApplicationStatus.shortlisted),
-                        child: const Text('Shortlist'),
-                      ),
-                    ),
-                  if (status == ApplicationStatus.pending) const SizedBox(width: 12),
-                  Expanded(
-                    child: GradientButton(
-                      label: 'Hire',
-                      height: 44,
-                      isLoading: busy,
-                      onPressed: canHire ? () => _hire(context) : null,
-                    ),
+                  GradientButton(
+                    label: 'Hire',
+                    height: 44,
+                    isLoading: busy,
+                    onPressed: canHire ? () => _hire(context) : null,
                   ),
                 ],
               ),

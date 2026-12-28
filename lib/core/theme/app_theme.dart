@@ -153,7 +153,11 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(AppRadii.field),
           ),
           textStyle: AppTypography.style(size: 14, weight: FontWeight.w700),
-          foregroundBuilder: pressedButtonLabel,
+          // A label shrinks to one line rather than breaking inside a word.
+          foregroundBuilder: (context, states, child) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: pressedButtonLabel(context, states, child),
+          ),
         ),
       ),
       chipTheme: ChipThemeData(

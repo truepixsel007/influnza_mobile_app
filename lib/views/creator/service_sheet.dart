@@ -45,13 +45,13 @@ Future<bool> showServiceSheet(
         : StatefulBuilder(
             builder: (context, setState) => Wrap(
               spacing: 8,
-              runSpacing: 8,
               children: [
                 for (final option in categories)
                   ChoiceChip(
                     avatar: Icon(
                       serviceVisual(ServiceType.fromSlug(option.slug)).$1,
                       size: 17,
+                      color: option == category ? Colors.white : null,
                     ),
                     label: Text(option.name),
                     selected: option == category,

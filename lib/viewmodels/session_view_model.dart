@@ -2,8 +2,7 @@ import '../models/app_user.dart';
 import '../models/user_role.dart';
 import 'base_view_model.dart';
 
-/// Who is using the app. Brands may browse as guests; everything else needs
-/// a verified phone number.
+/// Who is using the app. Signing in needs a verified phone number.
 class SessionViewModel extends BaseViewModel {
   AppUser? _user;
   UserRole? _role;
@@ -23,10 +22,11 @@ class SessionViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  void browseAsGuest() {
-    _user = null;
-    _role = UserRole.buyer;
-    _expired = false;
+  /// Shows [user]'s edited details. Ignored when they have signed out, or
+  /// someone else has signed in, while the edit was being saved.
+  void updateUser(AppUser user) {
+    if (_user?.id != user.id) return;
+    _user = user;
     notifyListeners();
   }
 

@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/validators.dart';
+import '../../models/app_user.dart';
 import '../../models/creator_listing.dart';
 import '../../models/user_role.dart';
+import '../../viewmodels/base_view_model.dart';
 import '../../widgets/app_version_label.dart';
+import '../../widgets/form_sheet.dart';
 import '../../widgets/gradient_button.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/status_widgets.dart';
@@ -21,6 +25,35 @@ class BuyerProfileView extends StatelessWidget {
 
   final ValueChanged<CampaignSection> onOpenCampaigns;
 
+  Future<void> _editProfile(BuildContext context, AppUser user) async {
+    final AppDependencies(:auth, :session) = AppScope.of(context);
+    final saved = await showFormSheet(
+      context,
+      title: 'Your profile',
+      message: 'This is the name on your brand account.',
+      submitLabel: 'Save profile',
+      fields: [
+        FormFieldSpec(
+          key: 'name',
+          label: 'Name',
+          hint: 'Your name or brand name',
+          initial: user.name,
+          capitalization: TextCapitalization.words,
+          maxLength: 80,
+          validator: Validators.name,
+        ),
+      ],
+      onSubmit: (values) async {
+        final name = values['name']!.trim();
+        if (name == user.name.trim()) return null;
+        return attempt(
+          () async => session.updateUser(await auth.updateName(name)),
+        );
+      },
+    );
+    if (saved && context.mounted) context.showMessage('Profile saved.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = AppScope.of(context).session.user;
@@ -28,6 +61,7 @@ class BuyerProfileView extends StatelessWidget {
       title: 'Profile',
       children: [
         ProfileCard(
+          onEdit: user == null ? null : () => _editProfile(context, user),
           avatar: user == null ? CreatorAvatar.curls : CreatorAvatar.forId(user.id),
           name: user == null
               ? 'Browsing as a guest'

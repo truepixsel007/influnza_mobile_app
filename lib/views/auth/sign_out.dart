@@ -16,6 +16,7 @@ Future<void> signOut(BuildContext context) async {
     message: 'You’ll need your phone number and a new code to sign in again.',
     confirmLabel: 'Sign Out',
     destructive: true,
+    featured: true,
   );
   if (!confirmed || !context.mounted) return;
   final dependencies = AppScope.of(context);

@@ -116,7 +116,6 @@ Future<void> showSubmitDraftSheet(
     header: StatefulBuilder(
       builder: (context, setState) => Wrap(
         spacing: 8,
-        runSpacing: 8,
         children: [
           for (final option in choices)
             ChoiceChip(

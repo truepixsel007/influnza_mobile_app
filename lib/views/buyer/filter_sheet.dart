@@ -152,7 +152,6 @@ class _FilterSheetState extends State<_FilterSheet> {
       const SizedBox(height: 8),
       Wrap(
         spacing: 8,
-        runSpacing: 4,
         children: [
           for (final option in options)
             ChoiceChip(

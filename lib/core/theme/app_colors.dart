@@ -20,6 +20,13 @@ abstract final class AppColors {
     colors: [Color(0xFF7C3AED), Color(0xFFD9308A)],
   );
 
+  /// Red to pink under white labels, for ending something.
+  static const dangerGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [errorDeep, pinkDeep],
+  );
+
   static const cover = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

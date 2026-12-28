@@ -64,28 +64,36 @@ class RequirementComposer extends StatelessWidget {
           children: [
             for (final category in categories.take(3))
               if (ServiceType.fromSlug(category.slug) case final type)
-              Expanded(
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    foregroundColor: context.colors.ink,
-                    textStyle: context.text.labelLarge,
-                  ),
-                  onPressed: () => onPost(category),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        serviceVisual(type).$1,
-                        size: 19,
-                        color: serviceVisual(type).$2.colors.last,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(child: Text(category.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                    ],
+                Expanded(
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      foregroundColor: context.colors.ink,
+                      textStyle: context.text.labelLarge,
+                    ),
+                    onPressed: () => onPost(category),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          serviceVisual(type).$1,
+                          size: 19,
+                          color: serviceVisual(type).$2.colors.last,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            // The row is too narrow for "Instagram" three times.
+                            category.name.replaceFirst('Instagram ', ''),
+                            semanticsLabel: category.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
           ],
         ),
       ],

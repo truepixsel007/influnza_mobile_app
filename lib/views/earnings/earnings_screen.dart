@@ -21,6 +21,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// What the creator has earned and been paid, and where payouts go.
 class EarningsScreen extends StatefulWidget {
@@ -185,25 +186,24 @@ class _EntryList extends StatelessWidget {
           if (i > 0) const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(entry.title, style: context.text.titleMedium),
-                      Text(
-                        [
-                          _statusLabel(entry.status),
-                          if (entry.date != null) shortDate(entry.date!),
-                        ].join(' · '),
-                        style: context.text.bodySmall.muted(context),
-                      ),
-                    ],
+            child: TrailingRow(
+              trailing: Text(
+                money(entry.amountPaise),
+                style: context.text.titleMedium,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(entry.title, style: context.text.titleMedium),
+                  Text(
+                    [
+                      _statusLabel(entry.status),
+                      if (entry.date != null) shortDate(entry.date!),
+                    ].join(' · '),
+                    style: context.text.bodySmall.muted(context),
                   ),
-                ),
-                Text(money(entry.amountPaise), style: context.text.titleMedium),
-              ],
+                ],
+              ),
             ),
           ),
         ],

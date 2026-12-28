@@ -10,6 +10,7 @@ import '../../widgets/campaign_widgets.dart';
 import '../../widgets/category_visuals.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/soft_card.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// Star with a score, e.g. beside a name.
 class RatingLabel extends StatelessWidget {
@@ -258,18 +259,10 @@ class AboutCard extends StatelessWidget {
 
   Widget _row(BuildContext context, String label, String value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(
-      children: [
-        Expanded(child: Text(label, style: context.text.bodyMedium.muted(context))),
-        const SizedBox(width: 12),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: context.text.titleSmall,
-          ),
-        ),
-      ],
+    child: TrailingRow(
+      gap: 12,
+      trailing: Text(value, style: context.text.titleSmall),
+      child: Text(label, style: context.text.bodyMedium.muted(context)),
     ),
   );
 }

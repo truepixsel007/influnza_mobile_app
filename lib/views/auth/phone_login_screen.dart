@@ -12,7 +12,6 @@ import '../../widgets/app_art.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/glossy_icon.dart';
 import '../../widgets/gradient_button.dart';
-import '../buyer/buyer_home_screen.dart';
 import 'otp_verification_screen.dart';
 import '../../widgets/glass_panel.dart';
 
@@ -44,11 +43,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
     final sent = await _viewModel.sendOtp(_phoneController.text);
     if (sent == null || !mounted) return;
     context.push<void>(OtpVerificationScreen(sent: sent));
-  }
-
-  void _browseAsGuest() {
-    AppScope.of(context).session.browseAsGuest();
-    context.resetTo(const BuyerHomeScreen());
   }
 
   @override
@@ -106,13 +100,6 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                     label: 'Send OTP',
                     isLoading: _viewModel.isSending,
                     onPressed: _sendOtp,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: TextButton(
-                      onPressed: _browseAsGuest,
-                      child: const Text('Browse creators without signing in'),
-                    ),
                   ),
                   const SizedBox(height: 20),
                   Row(

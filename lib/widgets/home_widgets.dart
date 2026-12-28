@@ -58,8 +58,9 @@ class HomeHeader extends StatelessWidget {
                 bell,
                 onOpen: onOpenNotification,
               ),
-              icon: Badge.count(
-                count: bell.unread,
+              icon: Badge(
+                // Three digits would reach the switch beside the bell.
+                label: Text(bell.unread > 9 ? '9+' : '${bell.unread}'),
                 isLabelVisible: bell.unread > 0,
                 backgroundColor: AppColors.pinkDeep,
                 child: Icon(
@@ -105,9 +106,13 @@ Future<void> showNotificationsSheet(
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Notifications',
-                    style: sheetContext.text.titleLarge,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      'Notifications',
+                      style: sheetContext.text.titleLarge,
+                    ),
                   ),
                 ),
                 if (notifications.unread > 0)
@@ -246,13 +251,20 @@ class ActionTile extends StatelessWidget {
             child: GlossyIcon(icon, tone: tone, size: 38),
           ),
           const SizedBox(height: 7),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: context.text.labelMedium?.copyWith(
-              color: context.colors.ink,
-              fontSize: 11.5,
-              height: 1.25,
+          // One word a line, shrunk if needed, so no word is cut in two.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label.contains('\n')
+                  ? label
+                  : label.replaceAll(RegExp(r' (?!&)'), '\n'),
+              semanticsLabel: label,
+              textAlign: TextAlign.center,
+              style: context.text.labelMedium?.copyWith(
+                color: context.colors.ink,
+                fontSize: 11.5,
+                height: 1.25,
+              ),
             ),
           ),
         ],
@@ -288,11 +300,12 @@ class StatsCard extends StatelessWidget {
               child: MergeSemantics(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      children: [
-                        Row(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             GlossyIcon(item.icon, tone: item.tone, size: 24),
@@ -300,13 +313,16 @@ class StatsCard extends StatelessWidget {
                             Text(item.value, style: context.text.titleLarge),
                           ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
+                      ),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
                           item.label,
                           style: context.text.bodySmall.muted(context),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -383,7 +399,7 @@ class MenuCard extends StatelessWidget {
 }
 
 /// Avatar beside a name, a line of detail and any [extra], at the top of both
-/// profiles.
+/// profiles. With [onEdit], a pencil sits in the top-right corner.
 class ProfileCard extends StatelessWidget {
   const ProfileCard({
     super.key,
@@ -391,32 +407,90 @@ class ProfileCard extends StatelessWidget {
     required this.name,
     required this.detail,
     required this.extra,
+    this.onEdit,
   });
 
   final CreatorAvatar avatar;
   final String name;
   final String detail;
   final Widget extra;
+  final VoidCallback? onEdit;
+
+  static const _padding = EdgeInsets.all(16);
 
   @override
-  Widget build(BuildContext context) => SoftCard(
-    child: Row(
-      children: [
-        CharacterAvatar(avatar, size: 72),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(name, style: context.text.titleLarge),
-              const SizedBox(height: 2),
-              Text(detail, style: context.text.bodySmall.muted(context)),
-              const SizedBox(height: 8),
-              extra,
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final onEdit = this.onEdit;
+    if (onEdit == null) {
+      return SoftCard(padding: _padding, child: _content(context));
+    }
+    return SoftCard(
+      padding: EdgeInsets.zero,
+      child: Stack(
+        children: [
+          Padding(padding: _padding, child: _content(context)),
+          // The touch area reaches past the circle, close to the card's edge.
+          Positioned(top: 2, right: 2, child: _EditButton(onEdit)),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    // On narrow phones and with large text, the extras get the full width.
+    final narrow =
+        MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(300);
+    if (!narrow) return _top(context, 72, extra);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [_top(context, 56, null), const SizedBox(height: 10), extra],
+    );
+  }
+
+  Widget _top(BuildContext context, double avatarSize, Widget? extra) => Row(
+    children: [
+      CharacterAvatar(avatar, size: avatarSize),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              // Keeps a long name clear of the pencil.
+              padding: EdgeInsets.only(right: onEdit == null ? 0 : 34),
+              child: Text(name, style: context.text.titleLarge),
+            ),
+            const SizedBox(height: 2),
+            Text(detail, style: context.text.bodySmall.muted(context)),
+            if (extra != null) ...[const SizedBox(height: 8), extra],
+          ],
         ),
-      ],
+      ),
+    ],
+  );
+}
+
+/// The pencil on a [ProfileCard].
+class _EditButton extends StatelessWidget {
+  const _EditButton(this.onPressed);
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Edit profile',
+    onPressed: onPressed,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+    icon: Container(
+      width: 32,
+      height: 32,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: AppColors.buttonGradient,
+      ),
+      child: const Icon(Icons.edit_rounded, size: 17, color: Colors.white),
     ),
   );
 }

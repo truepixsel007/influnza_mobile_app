@@ -19,6 +19,7 @@ import '../../widgets/status_widgets.dart';
 import 'apply_sheet.dart';
 import 'creator_campaign_widgets.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// One campaign, with the apply button or the creator's application. Loads
 /// the campaign when it is not in the feed, as from a notification.
@@ -256,24 +257,18 @@ class _SentApplication extends StatelessWidget {
             ),
           ] else if (editable || application.status == ApplicationStatus.shortlisted) ...[
             const SizedBox(height: 12),
-            Row(
+            EqualRow(
               children: [
-                if (editable) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      style: compactOutlined,
-                      onPressed: busy ? null : onEdit,
-                      child: const Text('Edit'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: OutlinedButton(
+                if (editable)
+                  OutlinedButton(
                     style: compactOutlined,
-                    onPressed: busy ? null : onWithdraw,
-                    child: Text(busy ? 'Withdrawing…' : 'Withdraw'),
+                    onPressed: busy ? null : onEdit,
+                    child: const Text('Edit'),
                   ),
+                OutlinedButton(
+                  style: compactOutlined,
+                  onPressed: busy ? null : onWithdraw,
+                  child: Text(busy ? 'Withdrawing…' : 'Withdraw'),
                 ),
               ],
             ),

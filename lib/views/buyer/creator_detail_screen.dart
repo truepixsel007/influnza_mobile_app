@@ -28,6 +28,7 @@ import '../../widgets/status_widgets.dart';
 import '../auth/sign_in_sheet.dart';
 import 'creator_card.dart';
 import 'creator_profile_tabs.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// Masked creator profile, from `/discovery/creators/{id}`. Pops with true
 /// when the brand opens the cart.
@@ -397,6 +398,8 @@ class _StartingPrice extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Fills the bar, so the price lines up with the page above it.
+        const SizedBox(width: double.infinity),
         Text('Starts at', style: context.text.bodySmall.muted(context)),
         Text(
           creator.startingPricePaise == null
@@ -432,45 +435,62 @@ class _ServiceRow extends StatelessWidget {
           GlossyIcon(icon, tone: tone, size: 34),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  service.title.isNotEmpty ? service.title : service.category.name,
-                  style: context.text.titleMedium,
-                ),
-                Text(
-                  [
-                    if (service.deliveryDays != null) dayCount(service.deliveryDays!),
-                    if (service.revisionsIncluded != null)
-                      '${service.revisionsIncluded} '
-                          '${service.revisionsIncluded == 1 ? 'revision' : 'revisions'}',
-                  ].join(' · '),
-                  style: context.text.bodySmall.muted(context),
-                ),
-              ],
+            child: TrailingRow(
+              spreadBelow: true,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        money(service.pricePaise),
+                        style: context.text.titleMedium?.copyWith(
+                          color: context.colors.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  if (inCart)
+                    const StatusPill(
+                      'In cart',
+                      tone: PillTone.green,
+                      icon: Icons.check_rounded,
+                    )
+                  else
+                    GradientButton(
+                      label: 'Add',
+                      compact: true,
+                      isLoading: busy,
+                      onPressed: onAdd,
+                    ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    service.title.isNotEmpty
+                        ? service.title
+                        : service.category.name,
+                    style: context.text.titleMedium,
+                  ),
+                  Text(
+                    [
+                      if (service.deliveryDays != null)
+                        dayCount(service.deliveryDays!),
+                      if (service.revisionsIncluded != null)
+                        '${service.revisionsIncluded} '
+                            '${service.revisionsIncluded == 1 ? 'revision' : 'revisions'}',
+                    ].join(' · '),
+                    style: context.text.bodySmall.muted(context),
+                  ),
+                ],
+              ),
             ),
           ),
-          Text(
-            money(service.pricePaise),
-            style: context.text.titleMedium?.copyWith(
-              color: context.colors.accent,
-            ),
-          ),
-          const SizedBox(width: 12),
-          if (inCart)
-            const StatusPill(
-              'In cart',
-              tone: PillTone.green,
-              icon: Icons.check_rounded,
-            )
-          else
-            GradientButton(
-              label: 'Add',
-              compact: true,
-              isLoading: busy,
-              onPressed: onAdd,
-            ),
         ],
       ),
     );

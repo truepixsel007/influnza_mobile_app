@@ -4,6 +4,7 @@ import 'package:influnza_app/core/app_scope.dart';
 import 'package:influnza_app/core/theme/app_theme.dart';
 import 'package:influnza_app/views/creator/creator_home_screen.dart';
 import 'package:influnza_app/widgets/app_nav_bar.dart';
+import 'package:influnza_app/widgets/home_widgets.dart';
 
 import 'support/fake_backend.dart';
 
@@ -32,7 +33,14 @@ void main() {
       find.descendant(of: find.byType(AppNavBar), matching: find.text('Profile')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit profile'));
+    // Only the pencil on the profile card opens it, not a menu row as well.
+    expect(find.text('Edit profile'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ProfileCard),
+        matching: find.byTooltip('Edit profile'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Save profile'), findsOneWidget);
   }

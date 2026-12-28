@@ -180,43 +180,37 @@ class _OnboardingPageView extends StatelessWidget {
     // The art takes the space the copy leaves; on short screens or with large
     // text it stops shrinking and the page scrolls instead.
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
+      builder: (context, constraints) {
+        // In landscape the art goes beside the copy, which would otherwise
+        // start below the screen.
+        final wide =
+            constraints.maxHeight < 330 &&
+            constraints.maxWidth > constraints.maxHeight * 1.2;
+        final art = Stack(
+          alignment: Alignment.bottomCenter,
           children: [
-            SizedBox(
-              height:
-                  (constraints.maxHeight -
-                          300 * MediaQuery.textScalerOf(context).scale(1))
-                      .clamp(150.0, 460.0),
-              child: Stack(
-                alignment: Alignment.bottomCenter,
-                children: [
-                  FractionallySizedBox(
-                    alignment: Alignment.bottomCenter,
-                    widthFactor: 1,
-                    heightFactor: 0.86,
-                    child: GlassPanel(
-                      borderRadius: BorderRadius.circular(48),
-                      gradient: context.colors.heroGradient,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(46),
-                    ),
-                    child: SizedBox.expand(
-                      child: ArtImage(
-                        page.asset,
-                        alignment: Alignment.bottomCenter,
-                      ),
-                    ),
-                  ),
-                ],
+            FractionallySizedBox(
+              alignment: Alignment.bottomCenter,
+              widthFactor: 1,
+              heightFactor: 0.86,
+              child: GlassPanel(
+                borderRadius: BorderRadius.circular(48),
+                gradient: context.colors.heroGradient,
+                child: const SizedBox.expand(),
               ),
             ),
-            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(46),
+              ),
+              child: SizedBox.expand(
+                child: ArtImage(page.asset, alignment: Alignment.bottomCenter),
+              ),
+            ),
+          ],
+        );
+        final copy = Column(
+          children: [
             StatusPill(page.audience),
             const SizedBox(height: 12),
             Text(
@@ -251,8 +245,39 @@ class _OnboardingPageView extends StatelessWidget {
               ],
             ),
           ],
-        ),
-      ),
+        );
+        if (wide) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              children: [
+                Expanded(flex: 2, child: art),
+                const SizedBox(width: 20),
+                Expanded(
+                  flex: 3,
+                  child: Center(child: SingleChildScrollView(child: copy)),
+                ),
+              ],
+            ),
+          );
+        }
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            children: [
+              SizedBox(
+                height:
+                    (constraints.maxHeight -
+                            300 * MediaQuery.textScalerOf(context).scale(1))
+                        .clamp(150.0, 460.0),
+                child: art,
+              ),
+              const SizedBox(height: 8),
+              copy,
+            ],
+          ),
+        );
+      },
     );
   }
 }

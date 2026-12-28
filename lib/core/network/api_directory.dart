@@ -10,6 +10,7 @@ const Map<String, String> _purposes = {
   'POST /auth/refresh': 'Get a new access token',
   'POST /auth/logout': 'Sign out',
   'GET /auth/me': 'Load the signed-in user',
+  'PUT /auth/me': 'Save the brand’s name',
 
   // Catalog and support
   'GET /catalog': 'Load niches, service types, languages and states',

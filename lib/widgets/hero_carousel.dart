@@ -113,8 +113,8 @@ class _HeroCard extends StatelessWidget {
               ),
               Positioned(
                 left: 18,
-                top: 0,
-                bottom: 0,
+                top: 10,
+                bottom: 10,
                 width: width * 0.52,
                 // Shrinks the copy rather than overflowing on very small phones.
                 child: FittedBox(

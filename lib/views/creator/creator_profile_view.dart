@@ -28,6 +28,7 @@ import '../support/contact_sheet.dart';
 import 'creator_sheets.dart';
 import 'profile_sheet.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../widgets/adaptive_rows.dart';
 
 class CreatorProfileView extends StatelessWidget {
   const CreatorProfileView({
@@ -79,6 +80,7 @@ class CreatorProfileView extends StatelessWidget {
       onRefresh: viewModel.refresh,
       children: [
         ProfileCard(
+          onEdit: () => _editProfile(context),
           avatar: CreatorAvatar.forId(profile.id),
           name: profile.name.isNotEmpty
               ? profile.name
@@ -135,12 +137,6 @@ class CreatorProfileView extends StatelessWidget {
         const DarkModeCard(),
         const SizedBox(height: 12),
         MenuCard([
-          MenuItem(
-            Icons.edit_rounded,
-            IconTone.purple,
-            'Edit profile',
-            () => _editProfile(context),
-          ),
           MenuItem(
             Icons.verified_user_rounded,
             IconTone.green,
@@ -253,27 +249,32 @@ class _ServiceRow extends StatelessWidget {
               GlossyIcon(icon, tone: tone, size: 32),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      service.title.isNotEmpty
-                          ? service.title
-                          : service.category.name,
-                      style: context.text.titleMedium,
-                    ),
-                    Text(
-                      [
-                        if (service.deliveryDays != null)
-                          dayCount(service.deliveryDays!),
-                        if (!service.isActive) service.status.label,
-                      ].join(' · '),
-                      style: context.text.bodySmall.muted(context),
-                    ),
-                  ],
+                child: TrailingRow(
+                  trailing: Text(
+                    money(service.pricePaise),
+                    style: context.text.titleMedium,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        service.title.isNotEmpty
+                            ? service.title
+                            : service.category.name,
+                        style: context.text.titleMedium,
+                      ),
+                      Text(
+                        [
+                          if (service.deliveryDays != null)
+                            dayCount(service.deliveryDays!),
+                          if (!service.isActive) service.status.label,
+                        ].join(' · '),
+                        style: context.text.bodySmall.muted(context),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Text(money(service.pricePaise), style: context.text.titleMedium),
             ],
           ),
           const SizedBox(height: 4),

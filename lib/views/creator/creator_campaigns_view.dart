@@ -16,6 +16,7 @@ import '../../widgets/segmented_tabs.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import 'creator_campaign_widgets.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// Feed of open requirements, and the ones the creator has applied to.
 class CreatorCampaignsView extends StatefulWidget {
@@ -189,25 +190,21 @@ class _ApplicationRow extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 12),
     child: SoftCard(
       onTap: onOpen,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Campaign application', style: context.text.titleMedium),
-                const SizedBox(height: 2),
-                Text(
-                  '${money(application.offer.pricePaise)} · '
-                  '${dayCount(application.offer.deliveryDays)} · '
-                  'sent ${timeAgo(application.appliedAt).toLowerCase()}',
-                  style: context.text.bodySmall.muted(context),
-                ),
-              ],
+      child: TrailingRow(
+        trailing: ApplicationStatusPill(application.status),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Campaign application', style: context.text.titleMedium),
+            const SizedBox(height: 2),
+            Text(
+              '${money(application.offer.pricePaise)} · '
+              '${dayCount(application.offer.deliveryDays)} · '
+              'sent ${timeAgo(application.appliedAt).toLowerCase()}',
+              style: context.text.bodySmall.muted(context),
             ),
-          ),
-          ApplicationStatusPill(application.status),
-        ],
+          ],
+        ),
       ),
     ),
   );

@@ -100,6 +100,43 @@ void main() {
     expect(await answer, isFalse);
   });
 
+  testWidgets('the sign-out dialog fits a small phone and answers once', (
+    tester,
+  ) async {
+    final page = await pumpPage(tester, AppTheme.light);
+    // Smaller than any phone in use, with the largest text the app allows.
+    tester.view
+      ..physicalSize = const Size(280, 420)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.35;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final answer = showConfirmDialog(
+      page,
+      icon: Icons.logout_rounded,
+      title: 'Sign out?',
+      message: 'You’ll need your phone number and a new code to sign in again.',
+      confirmLabel: 'Sign Out',
+      destructive: true,
+      featured: true,
+    );
+    await tester.pumpAndSettle();
+    Finder button(String label) =>
+        find.ancestor(of: find.text(label), matching: find.byType(InkWell));
+    expect(tester.getSize(button('Cancel')), tester.getSize(button('Sign Out')));
+
+    await tester.ensureVisible(button('Sign Out'));
+    await tester.pumpAndSettle();
+    final spot = tester.getCenter(button('Sign Out'));
+    await tester.tapAt(spot);
+    await tester.tapAt(spot);
+    await tester.pumpAndSettle();
+    expect(await answer, isTrue);
+    // A second answer would have closed the page as well.
+    expect(find.text('Sign out?'), findsNothing);
+    expect(page.mounted, isTrue);
+  });
+
   Future<void> open(WidgetTester tester, String role, Widget home) async {
     tester.view
       ..physicalSize = const Size(360, 640)

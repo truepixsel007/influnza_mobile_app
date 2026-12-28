@@ -6,6 +6,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/order.dart';
 import '../../widgets/soft_card.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// Order summary with its place on the paid → draft → live → done path.
 class OrderCard extends StatelessWidget {
@@ -27,32 +28,30 @@ class OrderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      order.campaignTitle ?? order.serviceTitle,
-                      style: context.text.titleMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        shortRef(order.reference),
-                        order.creatorName,
-                        if (order.dueDate case final due?) shortDate(due),
-                      ].join(' · '),
-                      style: context.text.bodySmall.muted(context),
-                    ),
-                  ],
+          TrailingRow(
+            alignTop: true,
+            trailing: Text(
+              money(order.totalPaise),
+              style: context.text.titleLarge,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  order.campaignTitle ?? order.serviceTitle,
+                  style: context.text.titleMedium,
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(money(order.totalPaise), style: context.text.titleLarge),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    shortRef(order.reference),
+                    order.creatorName,
+                    if (order.dueDate case final due?) shortDate(due),
+                  ].join(' · '),
+                  style: context.text.bodySmall.muted(context),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           Semantics(

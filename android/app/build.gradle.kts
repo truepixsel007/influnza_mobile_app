@@ -8,7 +8,8 @@ plugins {
 android {
     namespace = "com.example.influnza_app"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // The plugins need this one, which is newer than Flutter's default.
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

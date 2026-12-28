@@ -13,6 +13,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/status_widgets.dart';
 import '../orders/order_detail_screen.dart';
 import 'creator_sheets.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// An order the creator received, with whatever they can do next.
 class BookingCard extends StatelessWidget {
@@ -65,24 +66,27 @@ class BookingCard extends StatelessWidget {
                 GlossyIcon(icon, tone: tone, size: 38),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(order.brandName, style: context.text.titleMedium),
-                      const SizedBox(height: 2),
-                      Text(
-                        [
-                          order.serviceTitle,
-                          money(order.totalPaise),
-                          if (due != null && !order.status.isRequest) 'Due ${shortDate(due)}',
-                        ].join(' · '),
-                        style: context.text.bodySmall.muted(context),
-                      ),
-                    ],
+                  child: TrailingRow(
+                    alignTop: true,
+                    trailing: StatusPill(order.status.label, tone: _tone),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(order.brandName, style: context.text.titleMedium),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            order.serviceTitle,
+                            money(order.totalPaise),
+                            if (due != null && !order.status.isRequest)
+                              'Due ${shortDate(due)}',
+                          ].join(' · '),
+                          style: context.text.bodySmall.muted(context),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                StatusPill(order.status.label, tone: _tone),
               ],
             ),
             if (order.status.isRequest) ...[
@@ -111,23 +115,21 @@ class BookingCard extends StatelessWidget {
             ],
             if (actions.contains(OrderAction.accept)) ...[
               const SizedBox(height: 10),
-              Row(
+              EqualRow(
+                buttons: true,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: compactOutlined,
-                      onPressed: busy ? null : () => showDeclineSheet(context, viewModel, order),
-                      child: const Text('Decline'),
-                    ),
+                  OutlinedButton(
+                    style: compactOutlined,
+                    onPressed: busy
+                        ? null
+                        : () => showDeclineSheet(context, viewModel, order),
+                    child: const Text('Decline'),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GradientButton(
-                      label: 'Accept',
-                      height: 44,
-                      isLoading: busy,
-                      onPressed: () => _accept(context),
-                    ),
+                  GradientButton(
+                    label: 'Accept',
+                    height: 44,
+                    isLoading: busy,
+                    onPressed: () => _accept(context),
                   ),
                 ],
               ),

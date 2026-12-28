@@ -113,11 +113,10 @@ class _SingleStat extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: ExcludeSemantics(
-            child: Text(
-              entry.key.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.titleSmall,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(entry.key.label, style: context.text.titleSmall),
             ),
           ),
         ),

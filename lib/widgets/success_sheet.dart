@@ -18,7 +18,14 @@ Future<void> showSuccessSheet(
     padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
     child: Column(
       children: [
-        const ArtImage(AppAssets.creatorCelebration, height: 200),
+        ArtImage(
+          AppAssets.creatorCelebration,
+          // Smaller in landscape, so the button stays in view.
+          height: (MediaQuery.sizeOf(sheetContext).height * 0.28).clamp(
+            90,
+            200,
+          ),
+        ),
         const SizedBox(height: 16),
         Semantics(
           liveRegion: true,

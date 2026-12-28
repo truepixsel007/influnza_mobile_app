@@ -45,20 +45,23 @@ class BrandLockup extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text.rich(
-                const TextSpan(
-                  children: [
-                    TextSpan(text: 'INFLUN'),
-                    TextSpan(
-                      text: 'Z',
-                      style: TextStyle(color: AppColors.primary),
-                    ),
-                    TextSpan(text: 'A'),
-                  ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text.rich(
+                  const TextSpan(
+                    children: [
+                      TextSpan(text: 'INFLUN'),
+                      TextSpan(
+                        text: 'Z',
+                        style: TextStyle(color: AppColors.primary),
+                      ),
+                      TextSpan(text: 'A'),
+                    ],
+                  ),
+                  style: context.text.titleLarge
+                      ?.copyWith(letterSpacing: 0.4)
+                      .weight(FontWeight.w800),
                 ),
-                style: context.text.titleLarge
-                    ?.copyWith(letterSpacing: 0.4)
-                    .weight(FontWeight.w800),
               ),
               Text(
                 tagline,

@@ -10,6 +10,7 @@ import 'category_visuals.dart';
 import 'expandable_text.dart';
 import 'soft_card.dart';
 import 'status_widgets.dart';
+import 'adaptive_rows.dart';
 
 /// First letter of the brand on a colour that stays the same for that brand.
 class BrandMonogram extends StatelessWidget {
@@ -180,31 +181,27 @@ class CampaignCard extends StatelessWidget {
           const SizedBox(height: 8),
           CampaignTags(campaign),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      moneyRange(campaign.budgetMinPaise, campaign.budgetMaxPaise),
-                      style: context.text.titleMedium?.copyWith(
-                        color: context.colors.accent,
-                      ),
-                    ),
-                    Text(
-                      [
-                        campaignDeadlineLabel(campaign),
-                        ?applicantsLabel(campaign),
-                      ].join(' · '),
-                      style: context.text.bodySmall.muted(context),
-                    ),
-                  ],
+          TrailingRow(
+            gap: 10,
+            trailing: action,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  moneyRange(campaign.budgetMinPaise, campaign.budgetMaxPaise),
+                  style: context.text.titleMedium?.copyWith(
+                    color: context.colors.accent,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              action,
-            ],
+                Text(
+                  [
+                    campaignDeadlineLabel(campaign),
+                    ?applicantsLabel(campaign),
+                  ].join(' · '),
+                  style: context.text.bodySmall.muted(context),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -259,21 +256,18 @@ class CampaignBriefCard extends StatelessWidget {
           const SizedBox(height: 12),
           const Divider(),
           const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          EqualRow(
             children: [
               _detail(
                 context,
                 moneyRange(campaign.budgetMinPaise, campaign.budgetMaxPaise),
                 budgetLabel,
               ),
-              const SizedBox(width: 12),
               _detail(
                 context,
                 applyBy == null ? '—' : shortDate(applyBy),
                 campaignDeadlineLabel(campaign),
               ),
-              const SizedBox(width: 12),
               _detail(
                 context,
                 '${campaign.applicants ?? campaign.awaitingDecision ?? '—'}',
@@ -290,20 +284,20 @@ class CampaignBriefCard extends StatelessWidget {
     );
   }
 
-  Widget _detail(BuildContext context, String value, String label) => Expanded(
-    child: MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(value, style: context.text.titleMedium),
-          ),
-          Text(label, style: context.text.bodySmall.muted(context)),
-        ],
-      ),
-    ),
-  );
+  Widget _detail(BuildContext context, String value, String label) =>
+      MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(value, style: context.text.titleMedium),
+            ),
+            Text(label, style: context.text.bodySmall.muted(context)),
+          ],
+        ),
+      );
 }
 
 class ApplicationStatusPill extends StatelessWidget {
@@ -368,18 +362,12 @@ class OfferSummary extends StatelessWidget {
       color: context.colors.field,
       borderRadius: BorderRadius.circular(16),
     ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    child: EqualRow(
       children: [
-        Expanded(child: _cell(context, money(pricePaise), priceLabel)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _cell(context, dayCount(deliveryDays), 'Delivery time'),
-        ),
-        if (revisions case final count?) ...[
-          const SizedBox(width: 12),
-          Expanded(child: _cell(context, '$count', count == 1 ? 'Revision' : 'Revisions')),
-        ],
+        _cell(context, money(pricePaise), priceLabel),
+        _cell(context, dayCount(deliveryDays), 'Delivery time'),
+        if (revisions case final count?)
+          _cell(context, '$count', count == 1 ? 'Revision' : 'Revisions'),
       ],
     ),
   );
@@ -389,7 +377,11 @@ class OfferSummary extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, style: context.text.titleMedium),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(value, style: context.text.titleMedium),
+            ),
             const SizedBox(height: 1),
             Text(label, style: context.text.bodySmall.muted(context)),
           ],

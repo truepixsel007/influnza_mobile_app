@@ -107,7 +107,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('I want to book creators'));
     await tester.pumpAndSettle();
-    expect(find.text('Browse creators without signing in'), findsOneWidget);
+    final login = tester.widget<PhoneLoginScreen>(find.byType(PhoneLoginScreen));
+    expect(login.initialRole, UserRole.buyer);
+    expect(find.text('Browse creators without signing in'), findsNothing);
   });
 
   for (final (role, apiRole, home) in [

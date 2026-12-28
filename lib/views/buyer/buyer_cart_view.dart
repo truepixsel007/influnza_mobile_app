@@ -19,6 +19,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import '../../widgets/success_sheet.dart';
+import '../../widgets/adaptive_rows.dart';
 
 /// The brand's server-side cart, and checkout: a brief for the creators, then
 /// payment of the booking amounts.
@@ -155,37 +156,63 @@ class BuyerCartView extends StatelessWidget {
               CharacterAvatar(item.creator.avatar, size: 54),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.creator.maskedName, style: context.text.titleMedium),
-                    const SizedBox(height: 2),
-                    Text(
-                      [
-                        item.title.isNotEmpty ? item.title : item.category.name,
-                        if (item.creator.city.isNotEmpty) item.creator.city,
-                      ].join(' · '),
-                      style: context.text.bodySmall.muted(context),
-                    ),
-                  ],
+                child: TrailingRow(
+                  spreadBelow: true,
+                  minTextWidth: 130,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            money(item.pricePaise),
+                            style: context.text.titleMedium,
+                          ),
+                        ),
+                      ),
+                      if (cart.isBusy(item.serviceId))
+                        const Padding(
+                          padding: EdgeInsets.all(14),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      else
+                        IconButton(
+                          tooltip: 'Remove ${item.creator.maskedName}',
+                          onPressed: () => _remove(context, item),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: context.colors.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.creator.maskedName,
+                        style: context.text.titleMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          item.title.isNotEmpty
+                              ? item.title
+                              : item.category.name,
+                          if (item.creator.city.isNotEmpty) item.creator.city,
+                        ].join(' · '),
+                        style: context.text.bodySmall.muted(context),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Text(money(item.pricePaise), style: context.text.titleMedium),
-              if (cart.isBusy(item.serviceId))
-                const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              else
-                IconButton(
-                  tooltip: 'Remove ${item.creator.maskedName}',
-                  onPressed: () => _remove(context, item),
-                  icon: Icon(Icons.close_rounded, color: context.colors.muted),
-                ),
             ],
           ),
           if (!item.available) ...[
@@ -255,7 +282,10 @@ class BuyerCartView extends StatelessWidget {
 
   Widget _row(BuildContext context, String label, String value) => Row(
     children: [
-      Expanded(child: Text(label, style: context.text.bodyMedium.muted(context))),
+      Expanded(
+        child: Text(label, style: context.text.bodyMedium.muted(context)),
+      ),
+      const SizedBox(width: 12),
       Text(value, style: context.text.titleMedium),
     ],
   );

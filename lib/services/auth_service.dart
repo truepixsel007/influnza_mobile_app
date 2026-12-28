@@ -121,6 +121,22 @@ class AuthService {
   Future<AppUser> me() async =>
       AppUser.fromJson(objectOf(await _api.get('/auth/me'), ['user']));
 
+  /// Changes the signed-in user's name, and returns the user as saved.
+  ///
+  /// As of December 2026 the API has no such route yet: only creators have
+  /// one, `PUT /creators/me`. This expects `PUT /auth/me` with `{name}`.
+  Future<AppUser> updateName(String name) async {
+    try {
+      await _api.put('/auth/me', body: {'name': name});
+    } on ApiException catch (e) {
+      if (!e.isNotFound) rethrow;
+      throw const ApiException(
+        'Editing your profile isn’t available yet. Please try again later.',
+      );
+    }
+    return me();
+  }
+
   /// Signs back in with the refresh token saved by an earlier launch.
   /// Returns null when there is none or it no longer works.
   Future<AppUser?> restoreSession() async {
