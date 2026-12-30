@@ -6,17 +6,20 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/creator_profile.dart';
 import '../../models/instagram_link.dart';
+import '../../models/social_platform.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/creator_view_model.dart';
-import '../../widgets/glossy_icon.dart';
+import '../../widgets/adaptive_rows.dart';
+import '../../widgets/app_bar_actions.dart';
 import '../../widgets/gradient_button.dart';
+import '../../widgets/social_icon.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/status_widgets.dart';
-import '../buyer/creator_profile_tabs.dart';
 import 'instagram_connect_screen.dart';
+import 'instagram_details_screen.dart';
 
-/// The creator's Instagram connection, with the buttons to connect, update
-/// and disconnect it.
+/// The creator's Instagram connection at a glance: the account, its status
+/// and three headline numbers. The rest is on [InstagramDetailsScreen].
 class InstagramCard extends StatelessWidget {
   const InstagramCard({super.key, required this.viewModel});
 
@@ -38,198 +41,195 @@ class InstagramCard extends StatelessWidget {
     refresh: viewModel.refreshInstagram,
   );
 
-  Future<void> _sync(BuildContext context) async {
-    final error = await viewModel.syncInstagram();
-    if (context.mounted) {
-      context.showMessage(error ?? 'Your Instagram numbers are up to date.');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final status = viewModel.instagram;
     final connected = status?.connected ?? false;
-    final busy = viewModel.isInstagramBusy;
+    final hint = _hint(status);
+    final footnote = [
+      if (status?.isDemo ?? false) 'Dev mode · Demo account',
+      if (connected)
+        if (status!.lastSyncedAt case final date?)
+          'Updated ${timeAgo(date).toLowerCase()}',
+    ].join(' · ');
     return SoftCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const GlossyIcon(
-                Icons.photo_camera_rounded,
-                tone: IconTone.pink,
-                size: 40,
+              const ExcludeSemantics(
+                child: SocialIcon(SocialPlatform.instagram, size: 40),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      connected && status?.username != null
-                          ? '@${status!.username}'
-                          : 'Instagram',
-                      style: context.text.titleMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _detail(status),
-                      style: context.text.bodySmall.muted(context),
-                    ),
-                  ],
+                child: TrailingRow(
+                  trailing: connected
+                      ? TextButton(
+                          onPressed: () => context.push<void>(
+                            InstagramDetailsScreen(viewModel: viewModel),
+                          ),
+                          style: tonalButton(context),
+                          child: const Text('View Details'),
+                        )
+                      : GradientButton(
+                          label: status?.needsReconnect ?? false
+                              ? 'Reconnect'
+                              : 'Connect',
+                          compact: true,
+                          isLoading: viewModel.isInstagramBusy,
+                          onPressed: () => _connect(context),
+                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        connected && status?.username != null
+                            ? '@${status!.username}'
+                            : [
+                                'Instagram',
+                                if (!connected)
+                                  '${compactCount(viewModel.profile.followers)} '
+                                      'followers',
+                              ].join(' · '),
+                        maxLines: connected ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.titleSmall,
+                      ),
+                      if (status != null) ...[
+                        const SizedBox(height: 5),
+                        InstagramStatusPill(status),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-              if (connected)
-                const StatusPill(
-                  'Connected',
-                  tone: PillTone.green,
-                  icon: Icons.check_circle_rounded,
-                ),
             ],
           ),
-          const SizedBox(height: 10),
-          if (connected) ...[
-            if (status!.verification == VerificationStatus.pending)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  'Our team is reviewing your account. This usually takes 1–2 '
-                  'working days.',
-                  style: context.text.bodySmall.muted(context),
-                ),
-              ),
-            _Numbers(status),
-            if (status.posts.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Text('Recent posts', style: context.text.titleSmall),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 150,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: status.posts.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) =>
-                      SizedBox(width: 108, child: PortfolioTile(status.posts[i])),
-                ),
-              ),
+          if (connected) _Headline(status!),
+          for (final line in [hint, footnote])
+            if (line.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(line, style: context.text.bodySmall.muted(context)),
             ],
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
-              children: [
-                TextButton.icon(
-                  onPressed: busy ? null : () => _sync(context),
-                  icon: const Icon(Icons.sync_rounded, size: 18),
-                  label: const Text('Update numbers'),
-                ),
-                TextButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () => disconnectInstagram(
-                          context,
-                          viewModel.disconnectInstagram,
-                        ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.colors.error,
-                  ),
-                  icon: const Icon(Icons.link_off_rounded, size: 18),
-                  label: const Text('Disconnect'),
-                ),
-              ],
-            ),
-          ] else
-            GradientButton(
-              label: status?.needsReconnect ?? false
-                  ? 'Connect again'
-                  : 'Connect Instagram',
-              compact: true,
-              isLoading: busy,
-              onPressed: () => _connect(context),
-            ),
-          if (status?.isDemo ?? false) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Development mode: this uses a demo Instagram account.',
-              style: context.text.bodySmall.muted(context),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  static String _detail(InstagramStatus? status) {
+  /// What the creator should know before connecting.
+  static String _hint(InstagramStatus? status) {
     if (status == null) return 'Show brands your real reach.';
+    if (status.connected) return '';
     if (status.needsReconnect) {
       return 'The connection ended. Brands can’t find you until you connect '
           'again.';
     }
-    if (!status.connected) return status.summary;
-    return [
-      if (status.accountLabel case final label when label.isNotEmpty) label,
-      if (status.lastSyncedAt case final date?)
-        'updated ${timeAgo(date).toLowerCase()}',
-    ].join(' · ');
+    return switch (status.verification) {
+      VerificationStatus.none || VerificationStatus.rejected => status.summary,
+      _ => '',
+    };
   }
 }
 
-/// The account's numbers, as on the website. Those the API leaves out are
-/// not shown.
-class _Numbers extends StatelessWidget {
-  const _Numbers(this.status);
+/// Where the connection stands, in a word or two.
+class InstagramStatusPill extends StatelessWidget {
+  const InstagramStatusPill(this.status, {super.key});
 
   final InstagramStatus status;
 
   @override
   Widget build(BuildContext context) {
-    String? count(int? value) => value == null ? null : compactCount(value);
+    if (status.needsReconnect) {
+      return const StatusPill(
+        'Connection ended',
+        tone: PillTone.red,
+        icon: Icons.link_off_rounded,
+      );
+    }
+    return switch (status.verification) {
+      VerificationStatus.pending => const StatusPill(
+        'Pending approval',
+        tone: PillTone.amber,
+        icon: Icons.schedule_rounded,
+      ),
+      VerificationStatus.rejected => const StatusPill(
+        'Not approved',
+        tone: PillTone.red,
+        icon: Icons.error_rounded,
+      ),
+      _ when status.connected => const StatusPill(
+        'Connected',
+        tone: PillTone.green,
+        icon: Icons.check_circle_rounded,
+      ),
+      VerificationStatus.approved => const StatusPill(
+        'Verified',
+        tone: PillTone.green,
+        icon: Icons.verified_rounded,
+      ),
+      VerificationStatus.none => const StatusPill('Not connected'),
+    };
+  }
+}
+
+/// Followers, posts and engagement side by side. Those the API leaves out
+/// are not shown.
+class _Headline extends StatelessWidget {
+  const _Headline(this.status);
+
+  final InstagramStatus status;
+
+  @override
+  Widget build(BuildContext context) {
     final numbers = [
-      for (final (label, value) in [
-        ('Followers', count(status.followers)),
-        ('Posts', count(status.mediaCount)),
-        ('Engagement', status.engagementRate?.toStringAsFixed(2)),
-        ('Avg. likes', count(status.averageLikes)),
-        ('Reach (28 days)', count(status.reach)),
-        ('Views', count(status.views)),
-        ('Accounts engaged', count(status.accountsEngaged)),
-        ('Interactions', count(status.interactions)),
-      ])
-        if (value != null) (label, label == 'Engagement' ? '$value%' : value),
+      if (status.followers case final n?) (compactCount(n), 'Followers'),
+      if (status.mediaCount case final n?) (compactCount(n), 'Posts'),
+      if (status.engagementRate case final rate?)
+        ('${rate.toStringAsFixed(2)}%', 'Engagement'),
     ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Two in a row when large text would not fit four.
-        final fits = constraints.maxWidth >= MediaQuery.textScalerOf(context).scale(270);
-        final columns = fits ? 4 : 2;
-        const gap = 6.0;
-        final width = ((constraints.maxWidth - gap * (columns - 1)) / columns)
-            .floorToDouble();
-        return Wrap(
-          spacing: gap,
-          runSpacing: 12,
+    if (numbers.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      decoration: BoxDecoration(
+        color: context.colors.field,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.colors.outline),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
           children: [
-            for (final (label, value) in numbers)
-              SizedBox(
-                width: width,
+            for (final (i, (value, label)) in numbers.indexed) ...[
+              if (i > 0) const VerticalDivider(width: 1, indent: 4, endIndent: 4),
+              Expanded(
                 child: MergeSemantics(
-                  child: Column(
-                    children: [
-                      Text(value, style: context.text.titleMedium),
-                      Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: context.text.labelSmall.muted(context),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(value, style: context.text.titleMedium),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: context.text.labelSmall.muted(context),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
+            ],
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }

@@ -346,17 +346,21 @@ class MenuItem {
 
 /// Settings-style rows grouped in one card.
 class MenuCard extends StatelessWidget {
-  const MenuCard(this.items, {super.key});
+  const MenuCard(this.items, {super.key, this.header});
 
   final List<MenuItem> items;
+
+  /// A row of another kind above the items, such as a switch.
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) => SoftCard(
     padding: EdgeInsets.zero,
     child: Column(
       children: [
+        ?header,
         for (final (i, item) in items.indexed) ...[
-          if (i > 0) const Divider(height: 1, indent: 60),
+          if (i > 0 || header != null) const Divider(height: 1, indent: 60),
           Semantics(
             button: true,
             child: InkWell(
@@ -408,6 +412,8 @@ class ProfileCard extends StatelessWidget {
     required this.detail,
     required this.extra,
     this.onEdit,
+    this.verified = false,
+    this.live = false,
   });
 
   final CreatorAvatar avatar;
@@ -416,7 +422,13 @@ class ProfileCard extends StatelessWidget {
   final Widget extra;
   final VoidCallback? onEdit;
 
-  static const _padding = EdgeInsets.all(16);
+  /// Puts a check mark after the name.
+  final bool verified;
+
+  /// Puts a green dot on the avatar: brands can find this profile.
+  final bool live;
+
+  static const _padding = EdgeInsets.all(14);
 
   @override
   Widget build(BuildContext context) {
@@ -441,7 +453,7 @@ class ProfileCard extends StatelessWidget {
     final narrow =
         MediaQuery.sizeOf(context).width <
         MediaQuery.textScalerOf(context).scale(300);
-    if (!narrow) return _top(context, 72, extra);
+    if (!narrow) return _top(context, 70, extra);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [_top(context, 56, null), const SizedBox(height: 10), extra],
@@ -450,8 +462,8 @@ class ProfileCard extends StatelessWidget {
 
   Widget _top(BuildContext context, double avatarSize, Widget? extra) => Row(
     children: [
-      CharacterAvatar(avatar, size: avatarSize),
-      const SizedBox(width: 14),
+      _avatar(context, avatarSize),
+      const SizedBox(width: 12),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -459,7 +471,28 @@ class ProfileCard extends StatelessWidget {
             Padding(
               // Keeps a long name clear of the pencil.
               padding: EdgeInsets.only(right: onEdit == null ? 0 : 34),
-              child: Text(name, style: context.text.titleLarge),
+              child: Text.rich(
+                TextSpan(
+                  text: name,
+                  children: [
+                    // In the text, so it follows the last word of a long name.
+                    if (verified)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 6),
+                          child: Icon(
+                            Icons.verified_rounded,
+                            size: 18,
+                            color: context.colors.success,
+                            semanticLabel: 'Approved',
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                style: context.text.titleLarge,
+              ),
             ),
             const SizedBox(height: 2),
             Text(detail, style: context.text.bodySmall.muted(context)),
@@ -469,6 +502,30 @@ class ProfileCard extends StatelessWidget {
       ),
     ],
   );
+
+  Widget _avatar(BuildContext context, double size) => !live
+      ? CharacterAvatar(avatar, size: size)
+      : Stack(
+          children: [
+            CharacterAvatar(avatar, size: size),
+            Positioned(
+              right: 2,
+              bottom: 2,
+              child: Semantics(
+                label: 'Visible to brands',
+                child: Container(
+                  width: 15,
+                  height: 15,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF10B981),
+                    border: Border.all(color: context.colors.frame, width: 2),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
 }
 
 /// The pencil on a [ProfileCard].
@@ -486,11 +543,11 @@ class _EditButton extends StatelessWidget {
     icon: Container(
       width: 32,
       height: 32,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: AppColors.buttonGradient,
+        color: context.colors.lavender,
       ),
-      child: const Icon(Icons.edit_rounded, size: 17, color: Colors.white),
+      child: Icon(Icons.edit_rounded, size: 17, color: context.colors.accent),
     ),
   );
 }
@@ -501,12 +558,16 @@ class TabPage extends StatefulWidget {
   const TabPage({
     super.key,
     this.title,
+    this.action,
     required this.children,
     this.onRefresh,
     this.onNearEnd,
   });
 
   final String? title;
+
+  /// An icon button at the end of the [title] line.
+  final Widget? action;
   final List<Widget> children;
 
   /// Pull to refresh, when given.
@@ -574,13 +635,23 @@ class _TabPageState extends State<TabPage> {
               children: [
                 if (widget.title != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6, bottom: 12),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        widget.title!,
-                        style: context.text.headlineSmall,
-                      ),
+                    // The button's touch area makes up the difference.
+                    padding: widget.action == null
+                        ? const EdgeInsets.only(top: 6, bottom: 12)
+                        : const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              widget.title!,
+                              style: context.text.headlineSmall,
+                            ),
+                          ),
+                        ),
+                        ?widget.action,
+                      ],
                     ),
                   ),
                 ...widget.children,

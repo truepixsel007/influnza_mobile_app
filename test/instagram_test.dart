@@ -7,6 +7,7 @@ import 'package:influnza_app/models/creator_profile.dart';
 import 'package:influnza_app/models/instagram_link.dart';
 import 'package:influnza_app/services/creator_service.dart';
 import 'package:influnza_app/views/creator/creator_home_screen.dart';
+import 'package:influnza_app/views/creator/instagram_details_screen.dart';
 
 import 'support/fake_backend.dart';
 
@@ -97,7 +98,7 @@ void main() {
 
   testWidgets('the demo account connects without a web page, and shows its numbers', (tester) async {
     tester.view
-      ..physicalSize = const Size(360, 1600)
+      ..physicalSize = const Size(360, 2000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     var connected = false;
@@ -127,18 +128,33 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Profile').last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Development mode'), findsOneWidget);
-    await tester.tap(find.text('Connect Instagram'));
+    expect(find.text('Dev mode · Demo account'), findsOneWidget);
+    expect(find.text('View Details'), findsNothing);
+    await tester.tap(find.text('Connect'));
     await tester.pumpAndSettle();
 
     expect(backend.calls('GET /instagram/callback').single.url.host, Uri.parse(base).host);
+    // The profile keeps to the essentials.
     for (final text in [
-      'Instagram connected.', '@demo.creator7377', '25K', '137', '2.74%', '654', //
-      '52K', '140K', '4.1K', '9.8K', 'Recent posts',
+      'Instagram connected.', '@demo.creator7377', 'Pending approval', //
+      '25K', '137', '2.74%',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
-    expect(find.textContaining('Demo Creator · Creator account'), findsOneWidget);
+    for (final text in ['654', '52K', 'Recent posts', 'Disconnect', 'Update numbers']) {
+      expect(find.text(text), findsNothing, reason: text);
+    }
+
+    await tester.tap(find.text('View Details'));
+    await tester.pumpAndSettle();
+    for (final text in [
+      '@demo.creator7377', '25K', '137', '2.74%', '654', //
+      '52K', '140K', '4.1K', '9.8K', 'Recent posts', 'Update numbers', 'Disconnect',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    expect(find.textContaining('reviewing your account'), findsOneWidget);
+    expect(find.text('Demo Creator · Creator account'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -169,6 +185,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('@asha.eats'), findsOneWidget);
     expect(find.text('52K'), findsOneWidget);
+    expect(find.text('Connected'), findsOneWidget);
+    await tester.tap(find.text('View Details'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Disconnect'));
     await tester.pumpAndSettle();
@@ -181,6 +200,9 @@ void main() {
     await tester.tap(find.text('Disconnect').last);
     await tester.pumpAndSettle();
     expect(backend.calls('POST /instagram/disconnect'), hasLength(1));
-    expect(find.text('Connect Instagram'), findsOneWidget);
+    // Nothing is left to show, so it goes back to the profile.
+    expect(find.byType(InstagramDetailsScreen), findsNothing);
+    expect(find.text('Connect'), findsOneWidget);
+    expect(find.text('Not connected'), findsOneWidget);
   });
 }

@@ -67,9 +67,9 @@ class ThemeSwitch extends StatelessWidget {
   }
 }
 
-/// The same switch as a labelled row, for the profile pages.
-class DarkModeCard extends StatelessWidget {
-  const DarkModeCard({super.key});
+/// The same switch as a labelled row, for the top of a `MenuCard`.
+class DarkModeRow extends StatelessWidget {
+  const DarkModeRow({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -83,38 +83,49 @@ class DarkModeCard extends StatelessWidget {
         }
 
         return MergeSemantics(
-          child: SoftCard(
+          child: InkWell(
             onTap: toggle,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-            child: Row(
-              children: [
-                GlossyIcon(
-                  theme.isDark
-                      ? Icons.dark_mode_rounded
-                      : Icons.light_mode_rounded,
-                  tone: theme.isDark ? IconTone.purple : IconTone.orange,
-                  size: 32,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text('Dark mode', style: context.text.titleMedium),
-                ),
-                Switch(
-                  value: theme.isDark,
-                  activeTrackColor: AppColors.primary,
-                  activeThumbColor: Colors.white,
-                  inactiveTrackColor: context.colors.lavender,
-                  inactiveThumbColor: context.colors.accent,
-                  trackOutlineColor: WidgetStatePropertyAll(
-                    context.colors.outline,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+              child: Row(
+                children: [
+                  GlossyIcon(
+                    theme.isDark
+                        ? Icons.dark_mode_rounded
+                        : Icons.light_mode_rounded,
+                    tone: theme.isDark ? IconTone.purple : IconTone.orange,
+                    size: 32,
                   ),
-                  onChanged: (_) => toggle(),
-                ),
-              ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text('Dark mode', style: context.text.titleMedium),
+                  ),
+                  Switch(
+                    value: theme.isDark,
+                    activeTrackColor: AppColors.primary,
+                    activeThumbColor: Colors.white,
+                    inactiveTrackColor: context.colors.lavender,
+                    inactiveThumbColor: context.colors.accent,
+                    trackOutlineColor: WidgetStatePropertyAll(
+                      context.colors.outline,
+                    ),
+                    onChanged: (_) => toggle(),
+                  ),
+                ],
+              ),
             ),
           ),
         );
       },
     );
   }
+}
+
+/// [DarkModeRow] in a card of its own.
+class DarkModeCard extends StatelessWidget {
+  const DarkModeCard({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const SoftCard(padding: EdgeInsets.zero, child: DarkModeRow());
 }

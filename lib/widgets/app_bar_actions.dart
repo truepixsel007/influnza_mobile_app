@@ -3,6 +3,16 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_typography.dart';
 
+/// A small pill button in soft purple, for a second action on a card.
+ButtonStyle tonalButton(BuildContext context) => TextButton.styleFrom(
+  backgroundColor: context.colors.lavender,
+  foregroundColor: context.colors.accent,
+  minimumSize: const Size(0, 40),
+  padding: const EdgeInsets.symmetric(horizontal: 14),
+  shape: const StadiumBorder(),
+  textStyle: AppTypography.style(size: 13, weight: FontWeight.w700),
+);
+
 /// One action shown straight in an app bar, instead of inside a "⋮" menu.
 class AppBarAction {
   const AppBarAction({

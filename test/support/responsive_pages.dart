@@ -28,6 +28,7 @@ import 'package:influnza_app/views/buyer/post_requirement_screen.dart';
 import 'package:influnza_app/views/creator/apply_sheet.dart';
 import 'package:influnza_app/views/creator/creator_campaign_screen.dart';
 import 'package:influnza_app/views/creator/creator_home_screen.dart';
+import 'package:influnza_app/views/creator/creator_settings_screen.dart';
 import 'package:influnza_app/views/creator/creator_sheets.dart';
 import 'package:influnza_app/views/creator/profile_sheet.dart';
 import 'package:influnza_app/views/earnings/earnings_screen.dart';
@@ -359,8 +360,29 @@ FakeBackend longBackend({String profileStatus = 'approved'}) {
   });
   get('/instagram/status', {
     'connected': true,
-    'username': 'harpreet.kaur.dhillon.photography',
     'followers': 12500000,
+    'provider': 'mock',
+    'connection': {
+      'username': 'harpreet.kaur.dhillon.photography',
+      'name': 'Harpreet Kaur Dhillon Photography',
+      'accountType': 'MEDIA_CREATOR',
+      'status': 'active',
+      'mediaCount': 12800,
+      'engagementRateBp': 1274,
+      'avgLikes': 1250000,
+      'lastSyncedAt': DateTime.now().toUtc().toIso8601String(),
+    },
+    'verification': {'status': 'pending', 'method': 'instagram'},
+    'insights': {
+      'reach': 52000000,
+      'views': 140000000,
+      'accountsEngaged': 4100000,
+      'totalInteractions': 9800000,
+    },
+    'recentMedia': [
+      for (var i = 0; i < 7; i++)
+        {'igMediaId': 'm$i', 'mediaType': 'VIDEO', 'likeCount': 1250000},
+    ],
   });
   get('/payouts/account', {
     'account': {
@@ -465,6 +487,15 @@ final pages = <TestPage>[
   TestPage('creator home', 'creator', (_) => const CreatorHomeScreen()),
   for (final tab in ['Campaigns', 'Bookings', 'Profile'])
     TestPage('creator ${tab.toLowerCase()}', 'creator', (_) => const CreatorHomeScreen(), _tab(tab)),
+  TestPage('instagram details', 'creator', (_) => const CreatorHomeScreen(), (
+    tester,
+    deps,
+  ) async {
+    await _tab('Profile')(tester, deps);
+    await tester.pumpAndSettle();
+    await _segment('View Details')(tester, deps);
+  }),
+  TestPage('creator settings', 'creator', (_) => const CreatorSettingsScreen()),
   TestPage('creator setup', 'creator', (_) => const CreatorSetupScreen()),
   TestPage('earnings', 'creator', (_) => const EarningsScreen()),
   for (final id in ['cp1', 'cp3'])

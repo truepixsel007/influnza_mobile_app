@@ -37,15 +37,19 @@ class StatusPill extends StatelessWidget {
     super.key,
     this.tone = PillTone.purple,
     this.icon,
+    this.dense = false,
   });
 
   final String label;
   final PillTone tone;
   final IconData? icon;
 
+  /// Narrower, for several in a row.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10, vertical: 5),
     decoration: BoxDecoration(
       color: tone.background(context.colors),
       borderRadius: BorderRadius.circular(20),

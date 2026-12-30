@@ -4,27 +4,23 @@ import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/creator_listing.dart';
 import '../../models/creator_profile.dart';
 import '../../models/service_offering.dart';
-import '../../models/user_role.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/creator_view_model.dart';
-import '../../widgets/app_version_label.dart';
 import '../../widgets/category_visuals.dart';
 import '../../widgets/glossy_icon.dart';
 import '../../widgets/home_widgets.dart';
 import '../../widgets/section_header.dart';
-import '../../widgets/social_icon.dart';
 import '../../widgets/soft_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/status_widgets.dart';
 import '../../widgets/theme_switch.dart';
-import '../about/about_screen.dart';
-import '../auth/sign_out.dart';
 import '../earnings/earnings_screen.dart';
-import '../support/contact_sheet.dart';
+import 'creator_settings_screen.dart';
 import 'creator_sheets.dart';
 import 'instagram_card.dart';
 import 'profile_sheet.dart';
@@ -39,6 +35,9 @@ class CreatorProfileView extends StatelessWidget {
     required this.onOpenApplications,
     required this.onOpenHistory,
   });
+
+  /// Between any two cards.
+  static const _gap = SizedBox(height: 14);
 
   final CreatorViewModel viewModel;
   final VoidCallback onSetup;
@@ -76,48 +75,62 @@ class CreatorProfileView extends StatelessWidget {
     final services = viewModel.services
         .where((s) => s.status != ServiceStatus.archived)
         .toList();
+    final approved = profile.status == ProfileStatus.approved;
     return TabPage(
       title: 'Profile',
+      // Shifted so the gear itself, not its touch area, meets the margin.
+      action: Transform.translate(
+        offset: const Offset(8, 0),
+        child: IconButton(
+          tooltip: 'Settings',
+          style: headerIconStyle,
+          onPressed: () => context.push<void>(const CreatorSettingsScreen()),
+          icon: Icon(
+            Icons.settings_outlined,
+            size: 24,
+            color: context.colors.navIdle,
+          ),
+        ),
+      ),
       onRefresh: viewModel.refresh,
       children: [
         ProfileCard(
           onEdit: () => _editProfile(context),
           avatar: CreatorAvatar.forId(profile.id),
+          verified: approved,
+          live: profile.isListed,
           name: profile.name.isNotEmpty
               ? profile.name
               : (user?.name ?? 'Creator'),
           detail: [
             if (profile.city.isNotEmpty) profile.city,
-            '${ratingLabel(profile.rating)} rating',
-            if (profile.engagementRate != null)
-              '${profile.engagementRate!.toStringAsFixed(1)}% engagement',
+            profile.rating == null
+                ? 'No ratings yet'
+                : '${ratingLabel(profile.rating)} rating',
           ].join(' · '),
           extra: Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final niche in profile.niches) StatusPill(niche.label),
+              for (final niche in profile.niches)
+                StatusPill(niche.label, dense: true),
               StatusPill(
-                profile.status.label,
+                approved ? 'Profile Approved' : profile.status.label,
+                dense: true,
                 tone: _statusTone(profile.status),
-                icon: profile.status == ProfileStatus.approved
-                    ? Icons.verified_rounded
+                icon: approved
+                    ? Icons.check_circle_rounded
                     : Icons.hourglass_top_rounded,
               ),
             ],
           ),
         ),
-        // The connected Instagram account shows its own numbers below.
-        if (SocialStatsCard.showsFor(profile.socials) &&
-            !(viewModel.instagram?.connected ?? false)) ...[
-          const SizedBox(height: 12),
-          SocialStatsCard(profile.socials),
-        ],
-        const SizedBox(height: 12),
+        _gap,
         InstagramCard(viewModel: viewModel),
         SectionHeader(
-          'My services',
-          actionLabel: 'Add',
+          'My Services',
+          actionLabel: 'Add New',
+          actionIcon: Icons.add_rounded,
           onAction: () => showAddServiceSheet(context, viewModel),
         ),
         if (services.isEmpty)
@@ -128,66 +141,46 @@ class CreatorProfileView extends StatelessWidget {
           )
         else
           SoftCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
             child: Column(
               children: [
                 for (final (i, service) in services.indexed) ...[
-                  if (i > 0) const Divider(height: 1),
+                  if (i > 0) const Divider(height: 1, endIndent: 10),
                   _ServiceRow(service, viewModel: viewModel),
                 ],
               ],
             ),
           ),
-        const SizedBox(height: 12),
-        const DarkModeCard(),
-        const SizedBox(height: 12),
-        MenuCard([
-          MenuItem(
-            Icons.verified_user_rounded,
-            IconTone.green,
-            profile.status == ProfileStatus.approved
-                ? 'Account setup'
-                : 'Finish setup',
-            onSetup,
-          ),
-          MenuItem(
-            Icons.payments_rounded,
-            IconTone.orange,
-            'Earnings and payouts',
-            () => context.push<void>(const EarningsScreen()),
-          ),
-          MenuItem(
-            Icons.assignment_turned_in_rounded,
-            IconTone.blue,
-            'My applications',
-            onOpenApplications,
-          ),
-          MenuItem(
-            Icons.history_rounded,
-            IconTone.orange,
-            'Booking history',
-            onOpenHistory,
-          ),
-          MenuItem(
-            Icons.support_agent_rounded,
-            IconTone.blue,
-            'Contact support',
-            () => showContactSheet(context),
-          ),
-          MenuItem(
-            Icons.info_rounded,
-            IconTone.green,
-            'About us',
-            () => context.push<void>(const AboutScreen(role: UserRole.creator)),
-          ),
-          MenuItem(
-            Icons.logout_rounded,
-            IconTone.pink,
-            'Sign out',
-            () => signOut(context),
-          ),
-        ]),
-        const AppVersionLabel(),
+        _gap,
+        MenuCard(
+          header: const DarkModeRow(),
+          [
+            MenuItem(
+              Icons.verified_user_rounded,
+              IconTone.green,
+              approved ? 'Account setup' : 'Finish setup',
+              onSetup,
+            ),
+            MenuItem(
+              Icons.payments_rounded,
+              IconTone.orange,
+              'Earnings & payouts',
+              () => context.push<void>(const EarningsScreen()),
+            ),
+            MenuItem(
+              Icons.assignment_turned_in_rounded,
+              IconTone.blue,
+              'My applications',
+              onOpenApplications,
+            ),
+            MenuItem(
+              Icons.history_rounded,
+              IconTone.purple,
+              'Booking history',
+              onOpenHistory,
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -195,8 +188,8 @@ class CreatorProfileView extends StatelessWidget {
 
 enum _ServiceAction { edit, pause, resume, archive }
 
-/// A service with its actions in plain view under it: Edit, Pause or
-/// Resume, and Remove.
+/// A service with its price and status. Edit, Pause or Resume, and Remove
+/// are in the menu at the end.
 class _ServiceRow extends StatelessWidget {
   const _ServiceRow(this.service, {required this.viewModel});
 
@@ -242,124 +235,115 @@ class _ServiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, tone) = serviceVisual(service.type);
     final busy = viewModel.isBusy(service.id);
-    void Function()? run(_ServiceAction action) =>
-        busy ? null : () => _run(context, action);
     return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
         children: [
-          Row(
-            children: [
-              GlossyIcon(icon, tone: tone, size: 32),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TrailingRow(
-                  trailing: Text(
-                    money(service.pricePaise),
+          GlossyIcon(icon, tone: tone, size: 34),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TrailingRow(
+              trailing: StatusPill(
+                service.status.label,
+                tone: service.isActive ? PillTone.green : PillTone.amber,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    service.title.isNotEmpty
+                        ? service.title
+                        : service.category.name,
                     style: context.text.titleMedium,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        service.title.isNotEmpty
-                            ? service.title
-                            : service.category.name,
-                        style: context.text.titleMedium,
-                      ),
-                      Text(
-                        [
-                          if (service.deliveryDays != null)
-                            dayCount(service.deliveryDays!),
-                          if (!service.isActive) service.status.label,
-                        ].join(' · '),
-                        style: context.text.bodySmall.muted(context),
-                      ),
-                    ],
+                  if (service.deliveryDays case final days?)
+                    Text(
+                      '${dayCount(days)} delivery',
+                      style: context.text.bodySmall.muted(context),
+                    ),
+                  const SizedBox(height: 2),
+                  Text(
+                    money(service.pricePaise),
+                    style: context.text.titleSmall?.weight(FontWeight.w700),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 4),
-          // Lined up under the title, past the icon. On a narrow screen or
-          // with large text, the buttons wrap onto a second line.
-          Padding(
-            padding: const EdgeInsets.only(left: 36),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Wrap(
-                    children: [
-                      _RowAction(
-                        label: 'Edit',
-                        icon: Icons.edit_rounded,
-                        onPressed: run(_ServiceAction.edit),
-                      ),
-                      if (service.isActive)
-                        _RowAction(
-                          label: 'Pause',
-                          icon: Icons.pause_circle_outline_rounded,
-                          onPressed: run(_ServiceAction.pause),
-                        )
-                      else
-                        _RowAction(
-                          label: 'Resume',
-                          icon: Icons.play_circle_outline_rounded,
-                          onPressed: run(_ServiceAction.resume),
-                        ),
-                      _RowAction(
-                        label: 'Remove',
-                        icon: Icons.delete_outline_rounded,
-                        destructive: true,
-                        onPressed: run(_ServiceAction.archive),
-                      ),
-                    ],
-                  ),
-                ),
-                if (busy)
-                  const Padding(
-                    padding: EdgeInsets.only(right: 4),
+          SizedBox.square(
+            dimension: 44,
+            child: busy
+                ? const Center(
                     child: SizedBox.square(
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-                  ),
-              ],
+                  )
+                : _menu(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _menu(BuildContext context) => PopupMenuButton<_ServiceAction>(
+    tooltip: 'Service options',
+    padding: EdgeInsets.zero,
+    icon: Icon(Icons.more_vert_rounded, color: context.colors.navIdle),
+    color: context.colors.surface,
+    position: PopupMenuPosition.under,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadii.field),
+    ),
+    onSelected: (action) => _run(context, action),
+    itemBuilder: (context) => [
+      _item(context, _ServiceAction.edit, 'Edit', Icons.edit_rounded),
+      if (service.isActive)
+        _item(
+          context,
+          _ServiceAction.pause,
+          'Pause',
+          Icons.pause_circle_outline_rounded,
+        )
+      else
+        _item(
+          context,
+          _ServiceAction.resume,
+          'Resume',
+          Icons.play_circle_outline_rounded,
+        ),
+      _item(
+        context,
+        _ServiceAction.archive,
+        'Remove',
+        Icons.delete_outline_rounded,
+        destructive: true,
+      ),
+    ],
+  );
+
+  PopupMenuItem<_ServiceAction> _item(
+    BuildContext context,
+    _ServiceAction action,
+    String label,
+    IconData icon, {
+    bool destructive = false,
+  }) {
+    final color = destructive ? context.colors.error : context.colors.ink;
+    return PopupMenuItem(
+      value: action,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              label,
+              style: context.text.labelLarge?.copyWith(color: color),
             ),
           ),
         ],
       ),
     );
   }
-}
-
-/// A small labelled action under a list row.
-class _RowAction extends StatelessWidget {
-  const _RowAction({
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.destructive = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final bool destructive;
-
-  @override
-  Widget build(BuildContext context) => TextButton.icon(
-    onPressed: onPressed,
-    style: TextButton.styleFrom(
-      foregroundColor: destructive ? context.colors.error : context.colors.accent,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      minimumSize: const Size(0, 40),
-      visualDensity: VisualDensity.compact,
-      textStyle: context.text.labelLarge,
-    ),
-    icon: Icon(icon, size: 18),
-    label: Text(label),
-  );
 }

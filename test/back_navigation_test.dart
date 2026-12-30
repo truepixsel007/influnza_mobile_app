@@ -7,6 +7,7 @@ import 'package:influnza_app/views/auth/phone_login_screen.dart';
 import 'package:influnza_app/views/buyer/buyer_home_screen.dart';
 import 'package:influnza_app/views/buyer/buyer_search_view.dart';
 import 'package:influnza_app/views/creator/creator_home_screen.dart';
+import 'package:influnza_app/views/creator/creator_settings_screen.dart';
 import 'package:influnza_app/views/onboarding/onboarding_screen.dart';
 import 'package:influnza_app/views/verification/creator_setup_screen.dart';
 import 'package:influnza_app/widgets/app_nav_bar.dart';
@@ -145,13 +146,9 @@ void main() {
       signedInAs: 'creator',
     );
     await openTab(tester, 'Profile');
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
     Future<void> ask() async {
-      await tester.scrollUntilVisible(
-        find.text('Sign out'),
-        200,
-        scrollable: find.byType(Scrollable).hitTestable().last,
-      );
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Sign out'));
       await tester.pumpAndSettle();
       expect(find.text('Sign out?'), findsOneWidget);
@@ -161,7 +158,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(deps.session.isSignedIn, isTrue);
-    expect(find.byType(CreatorHomeScreen), findsOneWidget);
+    expect(find.byType(CreatorSettingsScreen), findsOneWidget);
 
     await ask();
     await tester.tap(find.text('Sign Out'));
