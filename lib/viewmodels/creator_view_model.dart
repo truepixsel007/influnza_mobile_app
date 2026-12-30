@@ -1,8 +1,10 @@
 import '../models/creator_profile.dart';
+import '../models/instagram_link.dart';
 import '../models/order.dart';
 import '../models/service_offering.dart';
 import '../services/creator_service.dart';
 import '../services/order_service.dart';
+import '../services/service_exception.dart';
 import 'base_view_model.dart';
 
 enum BookingTab {
@@ -27,6 +29,8 @@ class CreatorViewModel extends BaseViewModel {
   CreatorProfile? _profile;
   List<Order> _orderList = const [];
   List<ServiceOffering> _services = const [];
+  InstagramStatus? _instagram;
+  bool _instagramBusy = false;
   BookingTab _bookingTab = BookingTab.requests;
   final Set<String> _busy = {};
 
@@ -36,6 +40,10 @@ class CreatorViewModel extends BaseViewModel {
   List<Order> get bookings => _orderList;
   List<ServiceOffering> get services => _services;
   BookingTab get bookingTab => _bookingTab;
+
+  /// Null until it is known.
+  InstagramStatus? get instagram => _instagram;
+  bool get isInstagramBusy => _instagramBusy;
   bool isBusy(String id) => _busy.contains(id);
 
   List<Order> bookingsIn(BookingTab tab) => _orderList
@@ -74,6 +82,7 @@ class CreatorViewModel extends BaseViewModel {
       _error = messageOf(e);
     }
     notifyListeners();
+    if (_status == LoadStatus.ready) await _loadInstagram();
   }
 
   /// Reloads without the loading screen, as after pull to refresh.
@@ -90,7 +99,62 @@ class CreatorViewModel extends BaseViewModel {
     });
     if (error == null) _status = LoadStatus.ready;
     notifyListeners();
+    await _loadInstagram();
   }
+
+  // ---------------------------------------------------------- instagram
+
+  /// Loaded apart from the rest, so the app opens even when it fails.
+  Future<void> _loadInstagram() async {
+    final error = await attempt(() async {
+      _instagram = await _creator.instagramStatus();
+    });
+    if (error == null) notifyListeners();
+  }
+
+  Future<String?> _changeInstagram(Future<void> Function() action) async {
+    if (_instagramBusy) return null;
+    _instagramBusy = true;
+    notifyListeners();
+    final error = await attempt(action);
+    _instagramBusy = false;
+    notifyListeners();
+    return error;
+  }
+
+  Future<InstagramLink> instagramLink() async {
+    late InstagramLink link;
+    final error = await _changeInstagram(() async {
+      link = await _creator.instagramConnect();
+    });
+    if (error != null) throw ServiceException(error);
+    return link;
+  }
+
+  Future<InstagramConnectResult> connectDemoInstagram(InstagramLink link) async {
+    late InstagramConnectResult result;
+    final error = await _changeInstagram(() async {
+      result = await _creator.connectDemoInstagram(link);
+    });
+    if (error != null) throw ServiceException(error);
+    return result;
+  }
+
+  /// Loads the connection again, with the profile, whose followers and
+  /// listing depend on it.
+  Future<void> refreshInstagram() async {
+    await Future.wait([_loadInstagram(), reloadProfile()]);
+  }
+
+  Future<String?> syncInstagram() => _changeInstagram(() async {
+    await _creator.syncInstagram();
+    await refreshInstagram();
+  });
+
+  Future<String?> disconnectInstagram() => _changeInstagram(() async {
+    await _creator.disconnectInstagram();
+    await refreshInstagram();
+  });
 
   Future<void> reloadProfile() async {
     final error = await attempt(() async => _profile = await _creator.profile());

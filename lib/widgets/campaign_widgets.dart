@@ -152,12 +152,20 @@ class CampaignCard extends StatelessWidget {
     required this.onTap,
     required this.action,
     this.trailing,
+    this.coverUrl,
+    this.footer,
   });
 
   final Campaign campaign;
   final VoidCallback onTap;
   final Widget action;
   final Widget? trailing;
+
+  /// The brand's picture for the post, if it added one.
+  final String? coverUrl;
+
+  /// Shown under everything else.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -169,6 +177,21 @@ class CampaignCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CampaignByline(campaign, trailing: trailing),
+          if (coverUrl case final url?)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.network(
+                  url,
+                  height: 180,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
           const SizedBox(height: 8),
           Text(campaign.title, style: context.text.titleMedium),
           const SizedBox(height: 2),
@@ -203,6 +226,7 @@ class CampaignCard extends StatelessWidget {
               ],
             ),
           ),
+          ?footer,
         ],
       ),
     ),

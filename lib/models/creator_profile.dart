@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show setEquals;
 
 import '../core/network/json.dart';
 import 'catalog.dart';
+import 'creator_details.dart' show PortfolioItem;
 import 'creator_listing.dart' show engagementFrom;
 import 'social_platform.dart';
 
@@ -267,6 +268,16 @@ class InstagramStatus {
     this.method,
     this.connectionState,
     this.lastSyncedAt,
+    this.isDemo = false,
+    this.name,
+    this.accountType,
+    this.engagementRate,
+    this.averageLikes,
+    this.reach,
+    this.views,
+    this.accountsEngaged,
+    this.interactions,
+    this.posts = const [],
   });
 
   factory InstagramStatus.fromJson(Object? body) {
@@ -274,10 +285,29 @@ class InstagramStatus {
     final account = json.obj(['account', 'instagram', 'profile', 'connection']) ??
         const <String, dynamic>{};
     final connection = json.str(['connection.status', 'connectionStatus', 'status']);
+    // The API sends `connection: null` until an account is connected.
+    final hasAccount = json.str(['connection.username']) != null &&
+        !const {'revoked', 'expired', 'disconnected', 'error'}.contains(connection);
+    final insights = _insights(json.pick(['insights', 'connection.insights']));
+    int? insight(List<String> names) => names
+        .map((name) => insights[name])
+        .nonNulls
+        .firstOrNull;
     return InstagramStatus(
       connected: json.flag(['connected', 'isConnected', 'connection.connected']) ||
           connection == 'connected' ||
-          connection == 'active',
+          connection == 'active' ||
+          hasAccount,
+      isDemo: json.str(['provider']) == 'mock',
+      name: account.str(['name', 'displayName', 'fullName']),
+      accountType: account.str(['accountType', 'account_type']),
+      engagementRate: engagementFrom({...account, 'instagram': account}),
+      averageLikes: account.integer(['avgLikes', 'averageLikes']),
+      reach: insight(['reach']),
+      views: insight(['views', 'impressions']),
+      accountsEngaged: insight(['accountsengaged']),
+      interactions: insight(['totalinteractions', 'interactions']),
+      posts: PortfolioItem.listFrom(json.objects(['recentMedia', 'connection.recentMedia'])),
       verification: VerificationStatus.fromApi(
         json.str([
           'verification.status',
@@ -292,8 +322,32 @@ class InstagramStatus {
           account.integer(['followersCount', 'followers', 'followers_count']),
       mediaCount: account.integer(['mediaCount', 'media_count']),
       connectionState: connection,
-      lastSyncedAt: json.date(['lastSyncedAt', 'syncedAt', 'account.lastSyncedAt']),
+      lastSyncedAt: json.date(['lastSyncedAt', 'syncedAt']) ??
+          account.date(['lastSyncedAt', 'syncedAt']),
     );
+  }
+
+  /// Every number in `insights` by its name, in small letters without
+  /// separators. The API's documentation does not say how they are nested.
+  static Map<String, int> _insights(Object? value, [String name = '']) {
+    if (value is Map) {
+      final named = value['name'] ?? value['metric'];
+      return {
+        for (final MapEntry(:key, value: child) in value.entries)
+          ..._insights(
+            child,
+            const {'value', 'total', 'total_value', 'totalValue'}.contains(key)
+                ? (named is String ? named : name)
+                : '$key',
+          ),
+      };
+    }
+    if (value is List) {
+      return {for (final item in value) ..._insights(item, name)};
+    }
+    return value is num
+        ? {name.toLowerCase().replaceAll(RegExp('[^a-z]'), ''): value.round()}
+        : const {};
   }
 
   static const unknown = InstagramStatus(
@@ -311,6 +365,37 @@ class InstagramStatus {
   final int? mediaCount;
   final String? connectionState;
   final DateTime? lastSyncedAt;
+
+  /// Whether the server connects a made-up account instead of a real one, as
+  /// development servers do.
+  final bool isDemo;
+  final String? name;
+  final String? accountType;
+
+  /// A percentage.
+  final double? engagementRate;
+  final int? averageLikes;
+
+  /// Over the last 28 days, like the three below.
+  final int? reach;
+  final int? views;
+  final int? accountsEngaged;
+  final int? interactions;
+  final List<PortfolioItem> posts;
+
+  /// For example `Demo Creator · Creator account`.
+  String get accountLabel => [
+    ?name,
+    ?switch (accountType?.toUpperCase()) {
+      'MEDIA_CREATOR' || 'CREATOR' => 'Creator account',
+      'BUSINESS' => 'Business account',
+      _ => null,
+    },
+  ].join(' · ');
+
+  /// Was connected, but Instagram no longer lets the API in.
+  bool get needsReconnect =>
+      !connected && const {'revoked', 'expired'}.contains(connectionState);
 
   String get summary {
     if (connected && username != null) return '@$username connected';

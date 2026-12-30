@@ -5,6 +5,7 @@ import '../services/buyer_service.dart';
 import '../services/campaign_service.dart';
 import '../services/catalog_service.dart';
 import '../services/creator_service.dart';
+import '../services/feed_service.dart';
 import '../services/notification_service.dart';
 import '../services/order_service.dart';
 import '../services/payment_gateway.dart';
@@ -26,8 +27,19 @@ class AppDependencies {
     buyer = BuyerService(this.api);
     campaigns = CampaignService(this.api);
     orders = OrderService(this.api);
+    feed = FeedService(this.api);
     notificationService = NotificationService(this.api);
-    payments = PaymentService(this.api, paymentGateway ?? RazorpayGateway());
+    payments = PaymentService(
+      this.api,
+      paymentGateway ?? RazorpayGateway(),
+      payer: () => {
+        if (session.user case final user?) ...{
+          if (user.name.isNotEmpty) 'name': user.name,
+          'contact': ?user.phone,
+          'email': ?user.email,
+        },
+      },
+    );
     cart = CartViewModel(buyer, payments);
     notifications = NotificationsViewModel(notificationService);
     this.api.onSessionExpired = _expire;
@@ -40,6 +52,7 @@ class AppDependencies {
   late final BuyerService buyer;
   late final CampaignService campaigns;
   late final OrderService orders;
+  late final FeedService feed;
   late final NotificationService notificationService;
   late final PaymentService payments;
 

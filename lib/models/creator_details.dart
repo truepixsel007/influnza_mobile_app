@@ -2,8 +2,8 @@ import '../core/network/json.dart';
 import 'creator_listing.dart';
 import 'service_offering.dart';
 
-/// A recent Instagram post. The app shows its numbers over a stand-in
-/// picture, as the real thumbnail could give the creator away before payment.
+/// A recent Instagram post. [art] stands in for a picture where the app shows
+/// none.
 class PortfolioItem {
   const PortfolioItem({
     required this.type,
@@ -12,6 +12,8 @@ class PortfolioItem {
     required this.art,
     this.views,
     this.postedAt,
+    this.caption = '',
+    this.imageUrl,
   });
 
   factory PortfolioItem.fromJson(Json json, CreatorAvatar art) {
@@ -28,9 +30,29 @@ class PortfolioItem {
       comments: json.whole(['commentsCount', 'comments_count', 'comments']),
       views: json.integer(['viewCount', 'views', 'playCount', 'reach']),
       postedAt: json.date(['timestamp', 'postedAt', 'createdAt']),
+      caption: json.text(['caption']),
+      // A Reel's mediaUrl is the video itself.
+      imageUrl: json.str([
+        'thumbnailUrl',
+        'thumbnail_url',
+        if (!kind.contains('video')) ...['mediaUrl', 'media_url'],
+      ]),
       art: art,
     );
   }
+
+  /// The newest posts, each with a different stand-in picture, starting at
+  /// [first].
+  static List<PortfolioItem> listFrom(
+    List<Json> posts, {
+    CreatorAvatar first = CreatorAvatar.shades,
+  }) => [
+    for (final (i, post) in posts.take(9).indexed)
+      PortfolioItem.fromJson(
+        post,
+        CreatorAvatar.values[(first.index + i) % CreatorAvatar.values.length],
+      ),
+  ];
 
   final ServiceType type;
   final int likes;
@@ -38,6 +60,8 @@ class PortfolioItem {
   final int? views;
   final DateTime? postedAt;
   final CreatorAvatar art;
+  final String caption;
+  final String? imageUrl;
 
   String get title => type == ServiceType.reel ? 'Reel' : 'Post';
 }
@@ -143,17 +167,10 @@ class CreatorDetails {
       'media',
       'instagram.recentPosts',
     ]);
-    const art = CreatorAvatar.values;
     return CreatorDetails(
       creator: creator.withServicesFrom(services.firstOrNull?.pricePaise),
       services: services,
-      portfolio: [
-        for (final (i, post) in posts.take(9).indexed)
-          PortfolioItem.fromJson(
-            post,
-            art[(creator.avatar.index + i) % art.length],
-          ),
-      ],
+      portfolio: PortfolioItem.listFrom(posts, first: creator.avatar),
       reviews: reviews,
       joinedAt: profile.date(['createdAt', 'joinedAt', 'listedAt']),
     );

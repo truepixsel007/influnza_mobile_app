@@ -57,12 +57,13 @@ class PortfolioGrid extends StatelessWidget {
       mainAxisSpacing: 10,
     ),
     itemCount: items.length,
-    itemBuilder: (context, index) => _PortfolioTile(items[index]),
+    itemBuilder: (context, index) => PortfolioTile(items[index]),
   );
 }
 
-class _PortfolioTile extends StatelessWidget {
-  const _PortfolioTile(this.item);
+/// One past post, with its numbers over a stand-in picture.
+class PortfolioTile extends StatelessWidget {
+  const PortfolioTile(this.item, {super.key});
 
   final PortfolioItem item;
 

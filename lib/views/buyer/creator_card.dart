@@ -41,9 +41,8 @@ class SaveButton extends StatelessWidget {
   );
 }
 
-/// A creator in search: picture, rating, reach on each platform and the
-/// lowest price. The picture is a 3D character and there is no name, as
-/// creators stay masked until the brand has paid.
+/// A creator in search: picture, name, rating, reach on each platform and the
+/// lowest price. The picture is a 3D character.
 class CreatorCard extends StatelessWidget {
   const CreatorCard({
     super.key,
@@ -83,7 +82,7 @@ class CreatorCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      creator.maskedName,
+                      creator.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.text.titleMedium?.copyWith(fontSize: 14),

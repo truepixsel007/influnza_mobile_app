@@ -108,7 +108,7 @@ abstract final class Validators {
     caseSensitive: false,
   );
 
-  /// Creators stay masked until the buyer pays, so a proposal cannot carry a
+  /// A creator's contacts stay hidden until the buyer pays, so a proposal cannot carry a
   /// phone number, handle, email address or link.
   static String? proposal(String? value) {
     final text = (value ?? '').trim();

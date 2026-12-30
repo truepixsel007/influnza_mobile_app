@@ -26,6 +26,7 @@ import '../auth/sign_out.dart';
 import '../earnings/earnings_screen.dart';
 import '../support/contact_sheet.dart';
 import 'creator_sheets.dart';
+import 'instagram_card.dart';
 import 'profile_sheet.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/adaptive_rows.dart';
@@ -106,10 +107,14 @@ class CreatorProfileView extends StatelessWidget {
             ],
           ),
         ),
-        if (SocialStatsCard.showsFor(profile.socials)) ...[
+        // The connected Instagram account shows its own numbers below.
+        if (SocialStatsCard.showsFor(profile.socials) &&
+            !(viewModel.instagram?.connected ?? false)) ...[
           const SizedBox(height: 12),
           SocialStatsCard(profile.socials),
         ],
+        const SizedBox(height: 12),
+        InstagramCard(viewModel: viewModel),
         SectionHeader(
           'My services',
           actionLabel: 'Add',

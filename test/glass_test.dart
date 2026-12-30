@@ -165,9 +165,9 @@ void main() {
     tester,
   ) async {
     await open(tester, 'buyer', const BuyerHomeScreen());
-    // The bar and its round button.
-    expect(find.byType(LiquidGlass), findsNWidgets(2));
-    expect(find.byType(BackdropFilter), findsNWidgets(2));
+    // Only the bar.
+    expect(find.byType(LiquidGlass), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsOneWidget);
   });
 
   testWidgets('a page scrolls under the action bar and ends clear of it', (

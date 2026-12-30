@@ -23,6 +23,16 @@ const Map<String, String> _purposes = {
   'GET /discovery/creators/:id': 'Load one creator’s profile',
   'GET /discovery/creators/:id/reviews': 'Load a creator’s reviews',
 
+  // The feed
+  'GET /feed': 'Load the feed',
+  'GET /feed/rail': 'Load the accounts above the feed',
+  'PUT /engagement/:id/:id/like': 'Like a post',
+  'DELETE /engagement/:id/:id/like': 'Take back a like',
+  'PUT /engagement/:id/:id/save': 'Save a post',
+  'DELETE /engagement/:id/:id/save': 'Take a post out of the saved ones',
+  'PUT /follows/:id': 'Follow an account',
+  'DELETE /follows/:id': 'Unfollow an account',
+
   // Cart and payment
   'GET /cart': 'Load the cart',
   'POST /cart/items': 'Add a service to the cart',
@@ -86,6 +96,7 @@ const Map<String, String> _purposes = {
   'PATCH /creator-services/:id/status': 'Pause or resume a service',
   'GET /instagram/status': 'Check the Instagram connection',
   'GET /instagram/connect': 'Get the Instagram sign-in link',
+  'GET /instagram/callback': 'Finish connecting the demo Instagram account',
   'POST /instagram/sync': 'Update numbers from Instagram',
   'POST /instagram/disconnect': 'Disconnect Instagram',
   'GET /payouts/account': 'Load the payout account',

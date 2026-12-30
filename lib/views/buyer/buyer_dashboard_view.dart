@@ -27,6 +27,7 @@ import 'requirement_widgets.dart';
 class BuyerDashboardView extends StatelessWidget {
   const BuyerDashboardView({
     super.key,
+    required this.sectionTabs,
     required this.viewModel,
     required this.campaigns,
     required this.onPost,
@@ -40,6 +41,8 @@ class BuyerDashboardView extends StatelessWidget {
     required this.onOpenProfile,
   });
 
+  /// Switches between this and the feed.
+  final Widget sectionTabs;
   final BuyerViewModel viewModel;
   final BuyerCampaignsViewModel campaigns;
   final ValueChanged<ServiceCategory?> onPost;
@@ -76,25 +79,9 @@ class BuyerDashboardView extends StatelessWidget {
           onAvatarTap: onOpenProfile,
         ),
         const SizedBox(height: 12),
-        SoftCard(
-          onTap: () => onSearch(null),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              Icon(Icons.search_rounded, color: context.colors.accent),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Search creators by niche or city',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodyMedium.muted(context),
-                ),
-              ),
-              Icon(Icons.tune_rounded, color: context.colors.accent),
-            ],
-          ),
-        ),
+        sectionTabs,
+        const SizedBox(height: 12),
+        CreatorSearchBox(onTap: () => onSearch(null)),
         const SizedBox(height: 12),
         HeroCarousel(
           slides: [
@@ -188,6 +175,34 @@ class BuyerDashboardView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Opens search.
+class CreatorSearchBox extends StatelessWidget {
+  const CreatorSearchBox({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    onTap: onTap,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    child: Row(
+      children: [
+        Icon(Icons.search_rounded, color: context.colors.accent),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Search creators by niche or city',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodyMedium.muted(context),
+          ),
+        ),
+        Icon(Icons.tune_rounded, color: context.colors.accent),
+      ],
+    ),
+  );
 }
 
 /// The brand's home while the catalog and creators load.

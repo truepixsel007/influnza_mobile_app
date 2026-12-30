@@ -1,6 +1,7 @@
 import '../core/network/api_client.dart';
 import '../models/checkout.dart';
 import 'payment_gateway.dart';
+import 'service_exception.dart';
 
 /// Booking and balance payments (`/checkout`), finished with Razorpay
 /// Checkout, or with the mock gateway in local development.
@@ -9,10 +10,15 @@ class PaymentService {
     this._api,
     this._gateway, {
     this.retryDelay = const Duration(seconds: 2),
+    this.payer,
   });
 
   final ApiClient _api;
   final PaymentGateway _gateway;
+
+  /// The signed-in brand's own name, phone and email, so they don't have to
+  /// type them again in Razorpay Checkout.
+  final Map<String, String> Function()? payer;
 
   /// The wait before confirming a payment again, longer each time.
   final Duration retryDelay;
@@ -28,7 +34,11 @@ class PaymentService {
   );
 
   Future<CheckoutResult> status(String paymentId) async =>
-      CheckoutResult.fromJson(await _api.get('/checkout/$paymentId'));
+      CheckoutResult.fromJson(
+        await _api.get('/checkout/$paymentId'),
+        // Only an answer that says so counts as paid.
+        missingStatus: 'created',
+      );
 
   /// Takes the brand through the payment and confirms it with the API.
   /// Throws [PaymentCancelled] when the brand closes Checkout.
@@ -41,12 +51,30 @@ class PaymentService {
     if (session.gateway.isMock) {
       return CheckoutResult.fromJson(await _api.post('/checkout/$id/mock-pay'));
     }
-    final payment = await _gateway.pay(
-      session.gateway,
-      description: description,
-      prefill: {...session.gateway.prefill, ...prefill},
-    );
+    final GatewayPayment payment;
+    try {
+      payment = await _gateway.pay(
+        session.gateway,
+        description: description,
+        prefill: {...?payer?.call(), ...session.gateway.prefill, ...prefill},
+      );
+    } on ServiceException {
+      // A UPI payment can go through in the UPI app while Checkout is closed
+      // or loses its connection. Razorpay then tells the API, not the app.
+      final paid = await _paidAnyway(id);
+      if (paid != null) return paid;
+      rethrow;
+    }
     return _verify(id, payment);
+  }
+
+  Future<CheckoutResult?> _paidAnyway(String id) async {
+    try {
+      final result = await status(id);
+      return result.isPaid ? result : null;
+    } on ServiceException {
+      return null;
+    }
   }
 
   /// Confirms a payment Razorpay has taken. Confirming twice is safe, so a

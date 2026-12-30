@@ -2,23 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:influnza_app/core/theme/app_theme.dart';
 import 'package:influnza_app/widgets/app_nav_bar.dart';
+import 'package:influnza_app/widgets/liquid_glass.dart';
 
 const _screen = Size(393, 852);
 const _labels = ['Home', 'Campaigns', 'Cart', 'Profile'];
 
-/// Every place that makes up the bar: each tab's label and icon, and the
-/// action button.
+/// Every place that makes up the bar: each tab's label and icon, and the glass
+/// behind them.
 Future<List<Rect>> _pumpBar(
   WidgetTester tester, {
   required TargetPlatform platform,
   required double bottomInset,
   ValueChanged<int>? onSelected,
+  Size screen = _screen,
+  double rightInset = 0,
 }) async {
   tester.view
-    ..physicalSize = _screen
+    ..physicalSize = screen
     ..devicePixelRatio = 1
-    ..viewPadding = FakeViewPadding(bottom: bottomInset)
-    ..padding = FakeViewPadding(bottom: bottomInset);
+    ..viewPadding = FakeViewPadding(bottom: bottomInset, right: rightInset)
+    ..padding = FakeViewPadding(bottom: bottomInset, right: rightInset);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
@@ -34,7 +37,6 @@ Future<List<Rect>> _pumpBar(
           ],
           selectedIndex: 0,
           onSelected: onSelected ?? (_) {},
-          action: NavAction(label: 'Post', icon: Icons.add, onTap: () {}),
         ),
       ),
     ),
@@ -44,7 +46,7 @@ Future<List<Rect>> _pumpBar(
     for (final label in _labels) tester.getRect(find.text(label)),
     for (final icon in tester.widgetList<Icon>(find.byType(Icon)))
       tester.getRect(find.byWidget(icon)),
-    tester.getRect(find.byTooltip('Post')),
+    tester.getRect(find.byType(LiquidGlass)),
   ];
 }
 
@@ -76,7 +78,6 @@ void main() {
         platform: TargetPlatform.android,
         bottomInset: inset,
       );
-      // The action button is as tall as the bar and shares its bottom edge.
       final gap = _screen.height - rects.last.bottom;
       expect(gap, greaterThanOrEqualTo(10));
       // The gesture line ends 14 up; the bar must not crowd it.
@@ -85,6 +86,37 @@ void main() {
       if (inset > 40) expect(gap, greaterThan(inset));
     });
   }
+
+  for (final (name, screen, width) in [
+    ('fills a small phone', const Size(320, 568), 296.0),
+    ('fills a large phone', const Size(432, 960), 408.0),
+    ('lines up with the page on a tablet', const Size(820, 1180), 596.0),
+  ]) {
+    testWidgets('the bar $name', (tester) async {
+      final rects = await _pumpBar(
+        tester,
+        platform: TargetPlatform.android,
+        bottomInset: 24,
+        screen: screen,
+      );
+      expect(rects.last.width, width);
+      expect(rects.last.center.dx, screen.width / 2);
+    });
+  }
+
+  testWidgets('a notch on one side in landscape keeps the bar centred', (
+    tester,
+  ) async {
+    final rects = await _pumpBar(
+      tester,
+      platform: TargetPlatform.android,
+      bottomInset: 0,
+      screen: const Size(740, 360),
+      rightInset: 48,
+    );
+    expect(rects.last.center.dx, 370);
+    expect(rects.last.right, lessThanOrEqualTo(740 - 48));
+  });
 
   testWidgets('tabs still answer taps on Android', (tester) async {
     final taps = <int>[];

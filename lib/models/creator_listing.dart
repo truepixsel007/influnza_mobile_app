@@ -39,8 +39,8 @@ enum CreatorAvatar {
 }
 
 /// A listed creator as a brand sees them in search, from
-/// `/discovery/creators`. The app shows them masked: no name, handle or
-/// photo until the brand has paid.
+/// `/discovery/creators`. Their Instagram handle is left out, as it unlocks
+/// once the brand has paid.
 class CreatorListing {
   const CreatorListing({
     required this.id,
@@ -57,6 +57,8 @@ class CreatorListing {
     this.rating,
     this.reviewCount = 0,
     this.startingPricePaise,
+    this.name,
+    this.serviceNames = const [],
   });
 
   factory CreatorListing.fromJson(Json json) {
@@ -67,6 +69,8 @@ class CreatorListing {
     ];
     return CreatorListing(
       id: id,
+      name: json.str(['name', 'displayName', 'creator.name', 'user.name']),
+      serviceNames: json.strings(['serviceCategories']),
       niches: niches,
       city: json.text(['city', 'location.city', 'creator.city']),
       state: json.str(['state', 'location.state']),
@@ -119,6 +123,12 @@ class CreatorListing {
   }
 
   final String id;
+
+  /// Null when the API keeps it back.
+  final String? name;
+
+  /// The kinds of service they offer, such as `Instagram Reel`.
+  final List<String> serviceNames;
   final List<Niche> niches;
   final String city;
   final String? state;
@@ -143,7 +153,7 @@ class CreatorListing {
 
   Niche? get niche => niches.firstOrNull;
 
-  String get maskedName => '${niche?.name ?? 'Verified'} creator';
+  String get displayName => name ?? '${niche?.name ?? 'Verified'} creator';
 
   /// Followers on each connected platform. Only Instagram is connected today.
   Map<SocialPlatform, int> get socials => {SocialPlatform.instagram: followers};
@@ -152,6 +162,8 @@ class CreatorListing {
 
   CreatorListing withServicesFrom(int? startingPricePaise) => CreatorListing(
     id: id,
+    name: name,
+    serviceNames: serviceNames,
     niches: niches,
     city: city,
     state: state,
@@ -173,6 +185,8 @@ extension CreatorListingFallback on CreatorListing {
   /// keeps the same avatar either way.
   CreatorListing withFallback(CreatorListing other) => CreatorListing(
     id: id.isNotEmpty ? id : other.id,
+    name: name ?? other.name,
+    serviceNames: serviceNames.isNotEmpty ? serviceNames : other.serviceNames,
     niches: niches.isNotEmpty ? niches : other.niches,
     city: city.isNotEmpty ? city : other.city,
     state: state ?? other.state,

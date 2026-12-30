@@ -91,6 +91,8 @@ void main() {
     addTearDown(deps.dispose);
     await open(tester, deps, const BuyerHomeScreen());
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Overview'));
+    await tester.pumpAndSettle();
     final card = find.byType(CreatorCard).first;
     for (final text in ['Food creator', '4.6', '52K', '4.8%', 'Mohali']) {
       expect(

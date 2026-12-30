@@ -243,10 +243,28 @@ void main() {
     });
 
     test('a cancelled payment is never confirmed', () async {
-      final seen = <String>[];
-      final payments = PaymentService(failing(0, seen), FakeGateway()..cancel = true);
-      await expectLater(payments.complete(session()), throwsA(isA<PaymentCancelled>()));
-      expect(seen, isEmpty);
+      for (final answer in [
+        {'payment': {'status': 'created'}},
+        // Without a status, nothing says that it was paid.
+        {'payment': {'id': 'p1'}},
+      ]) {
+        final backend = FakeBackend()..on('GET /checkout/p1', (_) => answer);
+        final payments = PaymentService(backend.api(), FakeGateway()..cancel = true);
+        await expectLater(payments.complete(session()), throwsA(isA<PaymentCancelled>()));
+        expect(backend.calls('POST /checkout/p1/verify'), isEmpty);
+      }
+    });
+
+    test('closing Checkout after paying in a UPI app still counts', () async {
+      final backend = FakeBackend()
+        ..on('GET /checkout/p1', (_) => {
+          'payment': {'status': 'paid'},
+          'orders': [orderJson('o1')],
+        });
+      final payments = PaymentService(backend.api(), FakeGateway()..cancel = true);
+      final result = await payments.complete(session());
+      expect(result.isPaid, isTrue);
+      expect(result.orders.single.id, 'o1');
     });
   });
 }

@@ -1,6 +1,7 @@
 import '../core/network/api_client.dart';
 import '../core/network/json.dart';
 import '../models/creator_profile.dart';
+import '../models/instagram_link.dart';
 import '../models/service_offering.dart';
 
 /// The signed-in creator's profile, services, Instagram connection and
@@ -71,15 +72,38 @@ class CreatorService {
   Future<InstagramStatus> instagramStatus() async =>
       InstagramStatus.fromJson(await _api.get('/instagram/status'));
 
-  /// Instagram's sign-in page, to open in the browser.
-  Future<Uri> instagramConnectUrl() async {
-    final json = objectOf(await _api.get('/instagram/connect'));
+  /// Instagram's sign-in page, to open in the app's own web view.
+  Future<InstagramLink> instagramConnect() async {
+    final (body, nonce) = await _api.getWithCookie(
+      '/instagram/connect',
+      InstagramLink.nonceCookie,
+    );
+    final json = objectOf(body);
     final url = json.str(['authorizeUrl', 'url', 'authUrl']);
     final uri = url == null ? null : Uri.tryParse(url);
     if (uri == null) {
       throw const ApiException('Instagram isn’t available right now. Try again later.');
     }
-    return uri;
+    return InstagramLink(
+      authorizeUrl: uri,
+      nonce: nonce,
+      apiUrl: Uri.parse(_api.baseUrl),
+    );
+  }
+
+  /// Connects the demo account of a development server ([InstagramLink.isDemo]).
+  ///
+  /// The link's address is the one the server knows itself by, often
+  /// `localhost`, which a phone cannot open. So the app calls the callback on
+  /// the server it already uses, and only reads where that would lead.
+  Future<InstagramConnectResult> connectDemoInstagram(InstagramLink link) async {
+    final end = await _api.redirectOf(
+      '/instagram/callback',
+      query: link.authorizeUrl.queryParameters,
+      cookies: {InstagramLink.nonceCookie: ?link.nonce},
+    );
+    return (end == null ? null : InstagramConnectResult.fromUrl(end)) ??
+        const InstagramConnectResult.failed();
   }
 
   /// Refreshes followers and posts. The API allows this once every 5 minutes.

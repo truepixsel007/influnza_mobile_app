@@ -312,7 +312,7 @@ class _Identity extends StatelessWidget {
             child: Semantics(
               header: true,
               child: Text(
-                creator.maskedName,
+                creator.displayName,
                 style: context.text.headlineSmall,
               ),
             ),
@@ -346,7 +346,7 @@ class _Identity extends StatelessWidget {
           _fact(
             context,
             Icons.lock_rounded,
-            'Name and handle unlock after payment',
+            'Instagram handle unlocks after payment',
           ),
         ],
       ),

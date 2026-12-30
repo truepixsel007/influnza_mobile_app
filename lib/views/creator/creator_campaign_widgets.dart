@@ -61,11 +61,19 @@ class FeedCampaignCard extends StatelessWidget {
     required this.campaign,
     required this.viewModel,
     required this.onOpen,
+    this.trailing,
+    this.coverUrl,
+    this.footer,
   });
 
   final Campaign campaign;
   final CreatorCampaignsViewModel viewModel;
   final ValueChanged<Campaign> onOpen;
+
+  /// In place of the button that saves the campaign.
+  final Widget? trailing;
+  final String? coverUrl;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +81,11 @@ class FeedCampaignCard extends StatelessWidget {
     return CampaignCard(
       campaign: campaign,
       onTap: () => onOpen(campaign),
-      trailing: SaveCampaignButton(campaignId: campaign.id, viewModel: viewModel),
+      coverUrl: coverUrl,
+      footer: footer,
+      trailing:
+          trailing ??
+          SaveCampaignButton(campaignId: campaign.id, viewModel: viewModel),
       action: application != null
           ? ApplicationStatusPill(application.status)
           : campaign.isOpen

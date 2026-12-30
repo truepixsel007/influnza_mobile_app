@@ -24,6 +24,40 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>upi</string>
+		<string>tez</string>
+		<string>phonepe</string>
+		<string>paytmmp</string>
+		<string>credpay</string>
+		<string>bhim</string>
+		<string>whatsapp-consumer</string>
+		<string>amazonpay</string>
+		<string>mobikwik</string>
+		<string>freecharge</string>
+		<string>in.fampay.app</string>
+		<string>navi</string>
+		<string>kiwi</string>
+		<string>super</string>
+		<string>postpe</string>
+		<string>payzapp</string>
+		<string>jupiter</string>
+		<string>slice-upi</string>
+		<string>omnicard</string>
+		<string>scapia</string>
+		<string>snapmint</string>
+		<string>popclubapp</string>
+		<string>lxme</string>
+		<string>multipl</string>
+		<string>curieapp</string>
+		<string>shriramone</string>
+		<string>sbiyono</string>
+		<string>kotakbank</string>
+		<string>bobupi</string>
+		<string>indusmobile</string>
+		<string>myjio</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>

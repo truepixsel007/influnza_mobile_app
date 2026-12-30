@@ -100,10 +100,10 @@ class GatewayPayment {
 class CheckoutResult {
   const CheckoutResult({required this.status, required this.orders});
 
-  factory CheckoutResult.fromJson(Object? body) {
+  factory CheckoutResult.fromJson(Object? body, {String missingStatus = 'paid'}) {
     final json = body is Map ? body.cast<String, dynamic>() : const <String, dynamic>{};
     return CheckoutResult(
-      status: json.text(['payment.status', 'status'], 'paid'),
+      status: json.text(['payment.status', 'checkout.status', 'status'], missingStatus),
       orders: json.objects(['orders']).map(Order.fromJson).toList(),
     );
   }

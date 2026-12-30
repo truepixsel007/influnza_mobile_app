@@ -19,31 +19,17 @@ class NavItem {
   final int badge;
 }
 
-/// The app's main action, shown as a round button beside the bar.
-class NavAction {
-  const NavAction({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-}
-
 /// The home screens' tab bar, in the WhatsApp layout: a few tabs, each an
-/// icon over a short label, in a glass capsule that floats above the bottom
-/// edge, with one round main action beside it. A lens slides behind the
-/// selected tab. It looks and moves the same on Android and iOS; only the
-/// space under it follows the system's own navigation.
+/// icon over a short label, in a full-width glass capsule that floats above
+/// the bottom edge. A lens slides behind the selected tab. It looks and moves
+/// the same on Android and iOS; only the space under it follows the system's
+/// own navigation.
 class AppNavBar extends StatelessWidget {
   const AppNavBar({
     super.key,
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
-    required this.action,
     this.pager,
   }) : assert(items.length >= 2 && items.length <= 5);
 
@@ -52,17 +38,19 @@ class AppNavBar extends StatelessWidget {
   /// Index into [items], or null when the open page has no tab.
   final int? selectedIndex;
   final ValueChanged<int> onSelected;
-  final NavAction action;
 
   /// The pages behind the bar, one per item. While they are swiped, the
   /// highlight slides along under the finger instead of waiting for the end.
   final PageController? pager;
 
-  /// Widest the tabs get, so they stay together on tablets and in landscape.
-  static const _maxWidth = 540.0;
+  /// Space on each side of the bar.
+  static const _margin = 12.0;
+
+  /// The bar fills a phone. On tablets and in landscape it stops with the
+  /// page above it, which is at most 620 wide.
+  static const _maxWidth = 620.0 - 2 * _margin;
 
   static const _height = 64.0;
-  static const _gap = 10.0;
 
   /// The system's bottom inset is at most this tall for a home indicator or
   /// a gesture bar, and taller for Android's back, home and recents buttons.
@@ -81,41 +69,31 @@ class AppNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.viewPaddingOf(context);
+    // The same on both sides, so a notch on one side in landscape does not
+    // push the bar out of line with the page.
+    final side = _margin + math.max(padding.left, padding.right);
     // Labels share a fixed-height bar, so they stop growing early.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          12 + padding.left,
-          0,
-          12 + padding.right,
-          _bottomGap(padding.bottom),
-        ),
+        padding: EdgeInsets.fromLTRB(side, 0, side, _bottomGap(padding.bottom)),
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxWidth),
             child: SizedBox(
               height: _height,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: LiquidGlass(
-                      borderRadius: BorderRadius.circular(_height / 2),
-                      child: Padding(
-                        padding: const EdgeInsets.all(5),
-                        child: _TabStrip(
-                          items: items,
-                          selectedIndex: selectedIndex,
-                          onSelected: onSelected,
-                          pager: pager,
-                        ),
-                      ),
-                    ),
+              child: LiquidGlass(
+                borderRadius: BorderRadius.circular(_height / 2),
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: _TabStrip(
+                    items: items,
+                    selectedIndex: selectedIndex,
+                    onSelected: onSelected,
+                    pager: pager,
                   ),
-                  const SizedBox(width: _gap),
-                  _ActionButton(action: action, size: _height),
-                ],
+                ),
               ),
             ),
           ),
@@ -392,74 +370,12 @@ class _BadgeIcon extends StatelessWidget {
   );
 }
 
-/// The main action: a circle in the brand gradient, seen through the same
-/// glass as the bar.
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.action, required this.size});
-
-  final NavAction action;
-  final double size;
-
-  static final _tint = SweepGradient(
-    colors: [
-      for (final color in const [
-        Color(0xFF7C3AED),
-        Color(0xFFD9308A),
-        Color(0xFFF97316),
-        Color(0xFFD9308A),
-        Color(0xFF7C3AED),
-      ])
-        color.withValues(alpha: 0.94),
-    ],
-    stops: const [0, 0.35, 0.55, 0.75, 1],
-    transform: const GradientRotation(-math.pi / 2),
-  );
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: action.label,
-    excludeFromSemantics: true,
-    child: Semantics(
-      button: true,
-      label: action.label,
-      excludeSemantics: true,
-      child: _Pressable(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          action.onTap();
-        },
-        pressedScale: 0.88,
-        child: SizedBox.square(
-          dimension: size,
-          child: LiquidGlass(
-            borderRadius: BorderRadius.circular(size / 2),
-            tint: _tint,
-            shadows: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.4),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-            child: Icon(action.icon, color: Colors.white, size: 30),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// Shrinks its child while a finger is down, and springs back on release.
 class _Pressable extends StatefulWidget {
-  const _Pressable({
-    required this.onTap,
-    required this.child,
-    this.pressedScale = 0.9,
-  });
+  const _Pressable({required this.onTap, required this.child});
 
   final VoidCallback onTap;
   final Widget child;
-  final double pressedScale;
 
   @override
   State<_Pressable> createState() => _PressableState();
@@ -482,7 +398,7 @@ class _PressableState extends State<_Pressable> {
     child: AnimatedScale(
       duration: Duration(milliseconds: _down ? 90 : 260),
       curve: _down ? Curves.easeOut : Curves.easeOutBack,
-      scale: _down ? widget.pressedScale : 1,
+      scale: _down ? 0.9 : 1,
       child: widget.child,
     ),
   );

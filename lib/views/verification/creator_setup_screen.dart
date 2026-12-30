@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/constants/app_assets.dart';
@@ -24,6 +23,7 @@ import '../../widgets/soft_card.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_widgets.dart';
 import '../creator/creator_home_screen.dart';
+import '../creator/instagram_connect_screen.dart';
 import '../creator/profile_sheet.dart';
 import '../creator/service_sheet.dart';
 import '../../widgets/glass_sheet.dart';
@@ -38,34 +38,11 @@ class CreatorSetupScreen extends StatefulWidget {
   State<CreatorSetupScreen> createState() => _CreatorSetupScreenState();
 }
 
-class _CreatorSetupScreenState extends State<CreatorSetupScreen>
-    with WidgetsBindingObserver {
+class _CreatorSetupScreenState extends State<CreatorSetupScreen> {
   /// Owned by the session, so it is not disposed here.
   late final CreatorSetupViewModel _viewModel = AppScope.of(
     context,
   ).creatorSetup()..load();
-  bool _awaitingInstagram = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  /// Back from the browser after connecting Instagram.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _awaitingInstagram) {
-      _awaitingInstagram = false;
-      _viewModel.refreshInstagram();
-    }
-  }
 
   /// Goes back to the home that opened this screen, or opens it fresh when
   /// this screen is part of sign-up.
@@ -156,16 +133,27 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
           ),
           const SizedBox(height: 14),
           MenuCard([
-            MenuItem(
-              Icons.photo_camera_rounded,
-              IconTone.pink,
-              'Connect with Instagram',
-              () {
-                Navigator.pop(sheetContext);
-                _connectInstagram();
-              },
-              detail: 'Needs a professional account',
-            ),
+            if (_viewModel.instagram.connected)
+              MenuItem(
+                Icons.link_off_rounded,
+                IconTone.pink,
+                'Disconnect Instagram',
+                () {
+                  Navigator.pop(sheetContext);
+                  disconnectInstagram(context, _viewModel.disconnectInstagram);
+                },
+              )
+            else
+              MenuItem(
+                Icons.photo_camera_rounded,
+                IconTone.pink,
+                'Connect with Instagram',
+                () {
+                  Navigator.pop(sheetContext);
+                  _connectInstagram();
+                },
+                detail: 'Needs a professional account',
+              ),
             MenuItem(
               Icons.fact_check_rounded,
               IconTone.blue,
@@ -191,18 +179,12 @@ class _CreatorSetupScreenState extends State<CreatorSetupScreen>
     ),
   );
 
-  Future<void> _connectInstagram() async {
-    final url = await _viewModel.instagramConnectUrl();
-    if (url == null || !mounted) return;
-    _awaitingInstagram = true;
-    final opened = await launchUrl(url, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      _awaitingInstagram = false;
-      context.showMessage(
-        'Couldn’t open Instagram. Try a manual check instead.',
-      );
-    }
-  }
+  Future<void> _connectInstagram() => connectInstagram(
+    context,
+    link: _viewModel.instagramLink,
+    connectDemo: _viewModel.connectDemoInstagram,
+    refresh: _viewModel.refreshInstagram,
+  );
 
   Future<void> _manualCheck() => showFormSheet(
     context,

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/navigation/app_navigation.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
 import '../../models/order.dart';
@@ -11,54 +9,7 @@ import '../../models/service_offering.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/creator_view_model.dart';
 import '../../widgets/form_sheet.dart';
-import '../../widgets/home_widgets.dart';
 import 'service_sheet.dart';
-import '../../widgets/glass_sheet.dart';
-
-/// Opened by the centre button of the Creator bar.
-Future<void> showCreateSheet(
-  BuildContext context,
-  CreatorViewModel viewModel, {
-  required VoidCallback onFindCampaigns,
-}) => showGlassSheet<void>(
-  context,
-  builder: (sheetContext) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Create', style: sheetContext.text.headlineSmall),
-        const SizedBox(height: 12),
-        MenuCard([
-          MenuItem(
-            Icons.campaign_rounded,
-            IconTone.orange,
-            'Apply to a campaign',
-            () {
-              Navigator.pop(sheetContext);
-              onFindCampaigns();
-            },
-          ),
-          MenuItem(Icons.add_rounded, IconTone.purple, 'Add a service', () {
-            Navigator.pop(sheetContext);
-            showAddServiceSheet(context, viewModel);
-          }),
-          MenuItem(
-            Icons.send_rounded,
-            IconTone.pink,
-            viewModel.awaitingDraft.isEmpty
-                ? 'Submit a draft'
-                : 'Submit a draft (${viewModel.awaitingDraft.length} waiting)',
-            () {
-              Navigator.pop(sheetContext);
-              showSubmitDraftSheet(context, viewModel);
-            },
-          ),
-        ]),
-      ],
-    ),
-  ),
-);
 
 /// Adds a service, or edits [editing], with the service types from the
 /// catalog.

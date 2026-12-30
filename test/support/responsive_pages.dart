@@ -486,11 +486,6 @@ final pages = <TestPage>[
   )),
   _over('service sheet', 'creator', (context, deps) =>
       showAddServiceSheet(context, CreatorViewModel(deps.creator, deps.orders))),
-  _over('create sheet', 'creator', (context, deps) => showCreateSheet(
-    context,
-    CreatorViewModel(deps.creator, deps.orders),
-    onFindCampaigns: () {},
-  )),
   _over('draft sheet', 'creator', (context, deps) => showSubmitDraftSheet(
     context,
     CreatorViewModel(deps.creator, deps.orders),

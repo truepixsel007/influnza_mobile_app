@@ -139,7 +139,7 @@ class BuyerCampaignsViewModel extends BaseViewModel {
     try {
       final session = await _service.hire(application.id);
       final result = await _payments.complete(session, description: 'Hire a creator');
-      _setStatus(application, ApplicationStatus.hired);
+      if (result.isPaid) _setStatus(application, ApplicationStatus.hired);
       return result;
     } finally {
       _busy.remove(application.id);

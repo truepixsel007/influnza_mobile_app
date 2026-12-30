@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/creator_listing.dart';
+import '../../models/order.dart';
 import '../../viewmodels/creator_campaigns_view_model.dart';
 import '../../viewmodels/creator_view_model.dart';
 import '../../widgets/glossy_icon.dart';
@@ -23,6 +24,7 @@ import 'creator_sheets.dart';
 class CreatorDashboardView extends StatelessWidget {
   const CreatorDashboardView({
     super.key,
+    required this.sectionTabs,
     required this.viewModel,
     required this.campaigns,
     required this.notifications,
@@ -35,6 +37,8 @@ class CreatorDashboardView extends StatelessWidget {
     required this.onSetup,
   });
 
+  /// Switches between this and the feed.
+  final Widget sectionTabs;
   final CreatorViewModel viewModel;
   final CreatorCampaignsViewModel campaigns;
   final NotificationsViewModel notifications;
@@ -64,9 +68,11 @@ class CreatorDashboardView extends StatelessWidget {
           onOpenNotification: onOpenNotification,
           onAvatarTap: onOpenProfile,
         ),
+        const SizedBox(height: 12),
+        sectionTabs,
         if (!listed) ...[
           const SizedBox(height: 12),
-          _SetupBanner(profile: profile, onTap: onSetup),
+          CreatorSetupBanner(profile: profile, onTap: onSetup),
         ],
         const SizedBox(height: 12),
         HeroCarousel(
@@ -156,44 +162,9 @@ class CreatorDashboardView extends StatelessWidget {
         ),
         if (requests.isNotEmpty) ...[
           const SizedBox(height: 12),
-          SoftCard(
+          BookingRequestBanner(
+            requests.first,
             onTap: () => onOpenBookings(BookingTab.requests),
-            color: context.colors.surfaceTint,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                const GlossyIcon(
-                  Icons.notifications_active_rounded,
-                  tone: IconTone.purple,
-                  size: 40,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${requests.first.brandName} wants to book you',
-                        style: context.text.titleMedium,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        requests.first.respondBy == null
-                            ? requests.first.serviceTitle
-                            : timeLeft(requests.first.respondBy!),
-                        style: context.text.labelMedium?.copyWith(
-                          color: context.colors.accentPink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  color: context.colors.accent,
-                ),
-              ],
-            ),
           ),
         ],
         if (suggested.isNotEmpty) ...[
@@ -237,9 +208,58 @@ class CreatorDashboardView extends StatelessWidget {
   }
 }
 
+/// A booking waiting for an answer, which has a deadline.
+class BookingRequestBanner extends StatelessWidget {
+  const BookingRequestBanner(this.order, {super.key, required this.onTap});
+
+  final Order order;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    onTap: onTap,
+    color: context.colors.surfaceTint,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    child: Row(
+      children: [
+        const GlossyIcon(
+          Icons.notifications_active_rounded,
+          tone: IconTone.purple,
+          size: 40,
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${order.brandName} wants to book you',
+                style: context.text.titleMedium,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                order.respondBy == null
+                    ? order.serviceTitle
+                    : timeLeft(order.respondBy!),
+                style: context.text.labelMedium?.copyWith(
+                  color: context.colors.accentPink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Icon(
+          Icons.arrow_forward_rounded,
+          color: context.colors.accent,
+        ),
+      ],
+    ),
+  );
+}
+
 /// Shown until the profile is approved and listed, with what is missing.
-class _SetupBanner extends StatelessWidget {
-  const _SetupBanner({required this.profile, required this.onTap});
+class CreatorSetupBanner extends StatelessWidget {
+  const CreatorSetupBanner({super.key, required this.profile, required this.onTap});
 
   final CreatorProfile profile;
   final VoidCallback onTap;

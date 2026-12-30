@@ -183,7 +183,7 @@ class BuyerCartView extends StatelessWidget {
                         )
                       else
                         IconButton(
-                          tooltip: 'Remove ${item.creator.maskedName}',
+                          tooltip: 'Remove ${item.creator.displayName}',
                           onPressed: () => _remove(context, item),
                           icon: Icon(
                             Icons.close_rounded,
@@ -196,7 +196,7 @@ class BuyerCartView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item.creator.maskedName,
+                        item.creator.displayName,
                         style: context.text.titleMedium,
                       ),
                       const SizedBox(height: 2),

@@ -1,24 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
+import '../../core/constants/app_assets.dart';
 import '../../core/navigation/app_navigation.dart';
 import '../../core/network/api_logger.dart';
 import '../../models/app_notification.dart';
 import '../../models/campaign.dart';
 import '../../models/catalog.dart';
 import '../../models/creator_listing.dart';
+import '../../models/feed.dart';
 import '../../models/order.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/buyer_campaigns_view_model.dart';
 import '../../viewmodels/buyer_view_model.dart';
+import '../../viewmodels/feed_view_model.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_nav_bar.dart';
+import '../../widgets/home_widgets.dart';
 import '../../widgets/main_screen_back.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/status_widgets.dart';
 import '../../widgets/success_sheet.dart';
 import '../../widgets/tab_pager.dart';
 import '../auth/sign_in_sheet.dart';
+import '../feed/creator_post_card.dart';
+import '../feed/feed_view.dart';
 import '../orders/order_detail_screen.dart';
 import 'buyer_campaign_screen.dart';
 import 'buyer_campaigns_view.dart';
@@ -32,7 +38,7 @@ import 'post_requirement_screen.dart';
 enum BuyerTab { home, search, cart, campaigns, profile }
 
 /// Shell of the Brand app: four tabs to tap or swipe between, under the glass
-/// bar, and the post button.
+/// bar.
 class BuyerHomeScreen extends StatefulWidget {
   const BuyerHomeScreen({super.key});
 
@@ -53,6 +59,12 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     _deps.campaigns,
     _deps.payments,
   );
+  late final _feed = FeedViewModel(
+    _deps.feed,
+    forCreator: false,
+    isSignedIn: () => _signedIn,
+  )..load();
+  HomeSection _homeSection = HomeSection.feed;
   BuyerTab _tab = BuyerTab.home;
   final _history = TabHistory(BuyerTab.home);
   final _pager = PageController();
@@ -100,6 +112,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
   void dispose() {
     _viewModel.dispose();
     _campaigns.dispose();
+    _feed.dispose();
     _pager.dispose();
     super.dispose();
   }
@@ -256,6 +269,49 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
     message: 'You need an account to book creators and pay.',
   );
 
+  Future<void> _refreshFeed() =>
+      Future.wait([_feed.load(), if (_signedIn) _deps.notifications.load()]);
+
+  Widget _sectionTabs() => HomeSectionTabs(
+    selected: _homeSection,
+    onSelected: (section) => setState(() => _homeSection = section),
+  );
+
+  Widget _feedView() => FeedView(
+    viewModel: _feed,
+    onRefresh: _refreshFeed,
+    onOpenAccount: (account) {
+      if (account.creator case final creator?) _openCreator(creator);
+    },
+    header: [
+      HomeHeader(
+        tagline: AppStrings.buyerTagline,
+        avatar: switch (_deps.session.user) {
+          final user? => CreatorAvatar.forId(user.id),
+          null => CreatorAvatar.curls,
+        },
+        notifications: _signedIn ? _deps.notifications : null,
+        onOpenNotification: _openNotification,
+        onAvatarTap: () => _select(BuyerTab.profile),
+      ),
+      const SizedBox(height: 12),
+      _sectionTabs(),
+      const SizedBox(height: 12),
+      CreatorSearchBox(onTap: () => _searchNiche(null)),
+    ],
+    cardFor: (post) => switch (post) {
+      CreatorPost(:final creator) => CreatorPostCard(
+        post: post,
+        viewModel: _feed,
+        isFavourite: _viewModel.isSaved(creator.id),
+        onToggleFavourite: () => _viewModel.toggleSaved(creator.id),
+        onOpen: () => _openCreator(creator),
+      ),
+      // Campaigns are only shown to creators.
+      CampaignPost() => const SizedBox.shrink(),
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     // Search is reached from Home and shares its page, so Home stays lit
@@ -267,6 +323,7 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
       listenable: Listenable.merge([
         _viewModel,
         _campaigns,
+        _feed,
         _deps.cart,
         _deps.session,
       ]),
@@ -295,19 +352,23 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
                           // object again would be skipped, and changes to the
                           // filter or the saved creators would not show.
                           children: [
-                            BuyerDashboardView(
-                              viewModel: _viewModel,
-                              campaigns: _campaigns,
-                              onPost: _postRequirement,
-                              onOpenCampaign: _openCampaign,
-                              onOpenSection: _openSection,
-                              onOpenOrder: _openOrder,
-                              onOpenNotification: _openNotification,
-                              onRefresh: _refreshHome,
-                              onSearch: _searchNiche,
-                              onOpenCreator: _openCreator,
-                              onOpenProfile: () => _select(BuyerTab.profile),
-                            ),
+                            if (_homeSection == HomeSection.feed)
+                              _feedView()
+                            else
+                              BuyerDashboardView(
+                                sectionTabs: _sectionTabs(),
+                                viewModel: _viewModel,
+                                campaigns: _campaigns,
+                                onPost: _postRequirement,
+                                onOpenCampaign: _openCampaign,
+                                onOpenSection: _openSection,
+                                onOpenOrder: _openOrder,
+                                onOpenNotification: _openNotification,
+                                onRefresh: _refreshHome,
+                                onSearch: _searchNiche,
+                                onOpenCreator: _openCreator,
+                                onOpenProfile: () => _select(BuyerTab.profile),
+                              ),
                             BuyerSearchView(
                               viewModel: _viewModel,
                               onOpenCreator: _openCreator,
@@ -348,11 +409,6 @@ class _BuyerHomeScreenState extends State<BuyerHomeScreen> {
             selectedIndex: barIndex < 0 ? null : barIndex,
             onSelected: (index) => _select(_barTabs[index]),
             pager: _pager,
-            action: NavAction(
-              label: 'Post a requirement',
-              icon: Icons.add_rounded,
-              onTap: () => _postRequirement(null),
-            ),
           ),
         ),
       ),

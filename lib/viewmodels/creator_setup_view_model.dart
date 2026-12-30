@@ -1,5 +1,6 @@
 import '../models/catalog.dart';
 import '../models/creator_profile.dart';
+import '../models/instagram_link.dart';
 import '../models/service_offering.dart';
 import '../models/verification_step.dart';
 import '../services/catalog_service.dart';
@@ -117,17 +118,25 @@ class CreatorSetupViewModel extends BaseViewModel {
     return error;
   }
 
-  /// Instagram's sign-in page, to open in the browser. Null on failure.
-  Future<Uri?> instagramConnectUrl() async {
-    Uri? url;
+  /// Instagram's sign-in page. Null on failure, which the step then shows.
+  Future<InstagramLink?> instagramLink() async {
+    InstagramLink? link;
     await _step(VerificationStep.instagram, () async {
-      url = await _creator.instagramConnectUrl();
+      link = await _creator.instagramConnect();
     });
-    return url;
+    return link;
   }
 
-  /// Checks the connection again, as when the creator returns from the
-  /// browser.
+  Future<InstagramConnectResult> connectDemoInstagram(InstagramLink link) =>
+      _creator.connectDemoInstagram(link);
+
+  Future<String?> disconnectInstagram() async {
+    final error = await attempt(_creator.disconnectInstagram);
+    if (error == null) await refreshInstagram();
+    return error;
+  }
+
+  /// Checks the connection again, as after signing in to Instagram.
   Future<void> refreshInstagram() async {
     final error = await attempt(() async {
       _instagram = await _creator.instagramStatus();

@@ -81,7 +81,7 @@ class ApiClient {
     if (body is Map && body['accessToken'] is String) {
       _accessToken = body['accessToken'] as String;
     }
-    final cookie = _readCookie(response.headers['set-cookie']);
+    final cookie = _readCookie(response.headers['set-cookie'], refreshCookie);
     if (cookie != null) {
       _refreshToken = cookie.isEmpty ? null : cookie;
       await _storage.writeRefreshToken(_refreshToken);
@@ -95,11 +95,11 @@ class ApiClient {
     await _storage.writeRefreshToken(null);
   }
 
-  /// The `inf_rt` value in a `Set-Cookie` header: empty when the API cleared
+  /// The value of [name] in a `Set-Cookie` header: empty when the API cleared
   /// it, null when the header does not mention it.
-  static String? _readCookie(String? header) {
+  static String? _readCookie(String? header, String name) {
     if (header == null) return null;
-    final match = RegExp('(?:^|[,;]\\s*)$refreshCookie=([^;,]*)').firstMatch(
+    final match = RegExp('(?:^|[,;]\\s*)$name=([^;,]*)').firstMatch(
       header,
     );
     if (match == null) return null;
@@ -118,6 +118,35 @@ class ApiClient {
     Map<String, Object?>? query,
     bool auth = true,
   }) => send('GET', path, query: query, auth: auth);
+
+  /// Like [get], with the value of the cookie the API set, for a page that
+  /// has to send it back from a web view. Null when it set none.
+  Future<(dynamic, String?)> getWithCookie(String path, String cookie) async {
+    final response = await _sendChecked('GET', path);
+    return (
+      _decode(response),
+      _readCookie(response.headers['set-cookie'], cookie),
+    );
+  }
+
+  /// Where the API redirects a browser that opens [path] with [cookies]. The
+  /// page itself is not opened. Null when the API does not redirect.
+  Future<Uri?> redirectOf(
+    String path, {
+    Map<String, String> query = const {},
+    Map<String, String> cookies = const {},
+  }) async {
+    final response = await _sendRaw(
+      'GET',
+      path,
+      query: query,
+      auth: false,
+      cookies: cookies,
+      followRedirects: false,
+    );
+    if (response.statusCode >= 400) throw _error(response, _decode(response));
+    return Uri.tryParse(response.headers['location'] ?? '');
+  }
 
   Future<dynamic> post(String path, {Object? body, bool auth = true}) =>
       send('POST', path, body: body, auth: auth);
@@ -198,6 +227,18 @@ class ApiClient {
     Map<String, Object?>? query,
     Object? body,
     bool auth = true,
+  }) async => _decode(
+    await _sendChecked(method, path, query: query, body: body, auth: auth),
+  );
+
+  /// Sends a request, refreshing the session once if needed. Throws an
+  /// [ApiException] for an error answer.
+  Future<http.Response> _sendChecked(
+    String method,
+    String path, {
+    Map<String, Object?>? query,
+    Object? body,
+    bool auth = true,
   }) async {
     if (auth && _accessToken == null && _refreshToken != null) {
       if (!await refresh()) _endSession();
@@ -223,9 +264,8 @@ class ApiClient {
         _endSession();
       }
     }
-    final decoded = _decode(response);
-    if (response.statusCode >= 400) throw _error(response, decoded);
-    return decoded;
+    if (response.statusCode >= 400) throw _error(response, _decode(response));
+    return response;
   }
 
   Never _endSession() {
@@ -244,16 +284,25 @@ class ApiClient {
     Object? body,
     bool auth = true,
     bool withRefreshCookie = false,
+    Map<String, String> cookies = const {},
+    bool followRedirects = true,
   }) async {
     final request = http.Request(method, uri(path, query))
+      ..followRedirects = followRedirects
       ..headers['Accept'] = 'application/json';
     final token = _accessToken;
     if (auth && token != null) {
       request.headers['Authorization'] = 'Bearer $token';
     }
-    if (withRefreshCookie && _refreshToken != null) {
-      request.headers['Cookie'] =
-          '$refreshCookie=${Uri.encodeComponent(_refreshToken!)}';
+    final sent = {
+      ...cookies,
+      if (withRefreshCookie) refreshCookie: ?_refreshToken,
+    };
+    if (sent.isNotEmpty) {
+      request.headers['Cookie'] = [
+        for (final MapEntry(:key, :value) in sent.entries)
+          '$key=${Uri.encodeComponent(value)}',
+      ].join('; ');
     }
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';

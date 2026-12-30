@@ -1,26 +1,33 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
+import '../../core/constants/app_assets.dart';
 import '../../core/navigation/app_navigation.dart';
 import '../../core/network/api_logger.dart';
 import '../../models/app_notification.dart';
+import '../../models/creator_listing.dart';
+import '../../models/creator_profile.dart';
+import '../../models/feed.dart';
 import '../../viewmodels/base_view_model.dart';
 import '../../viewmodels/creator_campaigns_view_model.dart';
 import '../../viewmodels/creator_view_model.dart';
+import '../../viewmodels/feed_view_model.dart';
 import '../../widgets/app_background.dart';
 import '../../widgets/app_nav_bar.dart';
+import '../../widgets/home_widgets.dart';
 import '../../widgets/main_screen_back.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/status_widgets.dart';
 import '../../widgets/tab_pager.dart';
+import '../feed/feed_view.dart';
 import '../orders/order_detail_screen.dart';
 import '../verification/creator_setup_screen.dart';
 import 'creator_bookings_view.dart';
 import 'creator_campaign_screen.dart';
+import 'creator_campaign_widgets.dart';
 import 'creator_campaigns_view.dart';
 import 'creator_dashboard_view.dart';
 import 'creator_profile_view.dart';
-import 'creator_sheets.dart';
 
 /// In the order the bar shows them.
 enum CreatorTab { home, campaigns, bookings, profile }
@@ -38,6 +45,12 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
   late final _deps = AppScope.of(context);
   late final _viewModel = CreatorViewModel(_deps.creator, _deps.orders)..load();
   late final _campaigns = CreatorCampaignsViewModel(_deps.campaigns)..load();
+  late final _feed = FeedViewModel(
+    _deps.feed,
+    forCreator: true,
+    isSignedIn: () => _deps.session.isSignedIn,
+  )..load();
+  HomeSection _section = HomeSection.feed;
   CreatorTab _tab = CreatorTab.home;
   final _history = TabHistory(CreatorTab.home);
   final _pager = PageController();
@@ -64,6 +77,7 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
   void dispose() {
     _viewModel.dispose();
     _campaigns.dispose();
+    _feed.dispose();
     _pager.dispose();
     super.dispose();
   }
@@ -128,12 +142,70 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
     await context.push<void>(const CreatorSetupScreen());
     if (!mounted) return;
     await _viewModel.refresh();
-    await _campaigns.load();
+    await Future.wait([_campaigns.load(), _feed.load()]);
   }
 
   Future<void> _refreshAll() async {
     await Future.wait([_viewModel.refresh(), _deps.notifications.load()]);
   }
+
+  Future<void> _refreshFeed() => Future.wait([
+    _feed.load(),
+    _campaigns.load(),
+    _deps.notifications.load(),
+  ]);
+
+  Widget _sectionTabs() => HomeSectionTabs(
+    selected: _section,
+    onSelected: (section) => setState(() => _section = section),
+  );
+
+  Widget _feedView() => FeedView(
+    viewModel: _feed,
+    onRefresh: _refreshFeed,
+    onFinishProfile: _openSetup,
+    onOpenAccount: _feed.pickAccount,
+    header: [
+      HomeHeader(
+        tagline: AppStrings.creatorTagline,
+        avatar: CreatorAvatar.forId(_viewModel.profile.id),
+        notifications: _deps.notifications,
+        onOpenNotification: _openNotification,
+        onAvatarTap: () => _select(CreatorTab.profile),
+      ),
+      const SizedBox(height: 12),
+      _sectionTabs(),
+      // These wait on the creator, so they show on both sides of the tab.
+      if (!_viewModel.profile.isListed &&
+          _viewModel.profile.status != ProfileStatus.approved) ...[
+        const SizedBox(height: 12),
+        CreatorSetupBanner(profile: _viewModel.profile, onTap: _openSetup),
+      ],
+      if (_viewModel.requests.firstOrNull case final request?) ...[
+        const SizedBox(height: 12),
+        BookingRequestBanner(
+          request,
+          onTap: () => _openBookings(BookingTab.requests),
+        ),
+      ],
+    ],
+    cardFor: (post) => switch (post) {
+      CampaignPost(:final campaign, :final coverUrl) => FeedCampaignCard(
+        campaign: campaign,
+        viewModel: _campaigns,
+        coverUrl: coverUrl,
+        onOpen: (campaign) => _openCampaign(campaign.id),
+        trailing: _feed.isSocial && post.ownerId != null
+            ? FollowButton(post: post, viewModel: _feed)
+            : null,
+        footer: _feed.isSocial
+            ? FeedActions(post: post, viewModel: _feed)
+            : null,
+      ),
+      // Creators are only shown to brands.
+      CreatorPost() => const SizedBox.shrink(),
+    },
+  );
 
   @override
   Widget build(BuildContext context) => MainScreenBack(
@@ -143,7 +215,7 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
       resizeToAvoidBottomInset: false,
       body: AppBackground(
         child: ListenableBuilder(
-          listenable: Listenable.merge([_viewModel, _campaigns]),
+          listenable: Listenable.merge([_viewModel, _campaigns, _feed]),
           builder: (context, _) => ContentSwitcher(
             loading: _viewModel.status == LoadStatus.loading,
             skeleton: const CreatorDashboardSkeleton(),
@@ -157,18 +229,22 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
                     index: _tab.index,
                     onSwiped: (page) => _select(CreatorTab.values[page]),
                     children: [
-                      CreatorDashboardView(
-                        viewModel: _viewModel,
-                        campaigns: _campaigns,
-                        notifications: _deps.notifications,
-                        onRefresh: _refreshAll,
-                        onOpenBookings: _openBookings,
-                        onOpenCampaigns: _openCampaigns,
-                        onOpenCampaign: _openCampaign,
-                        onOpenNotification: _openNotification,
-                        onOpenProfile: () => _select(CreatorTab.profile),
-                        onSetup: _openSetup,
-                      ),
+                      if (_section == HomeSection.feed)
+                        _feedView()
+                      else
+                        CreatorDashboardView(
+                          sectionTabs: _sectionTabs(),
+                          viewModel: _viewModel,
+                          campaigns: _campaigns,
+                          notifications: _deps.notifications,
+                          onRefresh: _refreshAll,
+                          onOpenBookings: _openBookings,
+                          onOpenCampaigns: _openCampaigns,
+                          onOpenCampaign: _openCampaign,
+                          onOpenNotification: _openNotification,
+                          onOpenProfile: () => _select(CreatorTab.profile),
+                          onSetup: _openSetup,
+                        ),
                       CreatorCampaignsView(
                         viewModel: _campaigns,
                         onOpen: _openCampaign,
@@ -192,19 +268,6 @@ class _CreatorHomeScreenState extends State<CreatorHomeScreen> {
         selectedIndex: _tab.index,
         onSelected: (index) => _select(CreatorTab.values[index]),
         pager: _pager,
-        action: NavAction(
-          label: 'Create',
-          icon: Icons.add_rounded,
-          onTap: () {
-            if (_viewModel.status == LoadStatus.ready) {
-              showCreateSheet(
-                context,
-                _viewModel,
-                onFindCampaigns: () => _openCampaigns(CampaignTab.discover),
-              );
-            }
-          },
-        ),
       ),
     ),
   );

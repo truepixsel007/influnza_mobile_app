@@ -18,8 +18,8 @@ import 'creator_profile_tabs.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/adaptive_rows.dart';
 
-/// A creator's application as the brand reviews it. The creator stays masked
-/// until hired and paid.
+/// A creator's application as the brand reviews it. Their Instagram
+/// handle stays hidden until hired and paid.
 class ApplicationCard extends StatelessWidget {
   const ApplicationCard({
     super.key,
@@ -40,7 +40,7 @@ class ApplicationCard extends StatelessWidget {
   /// Called with the order a paid hire created, when the API returned one.
   final ValueChanged<String?> onHired;
 
-  String get _name => application.creator?.maskedName ?? 'Creator';
+  String get _name => application.creator?.displayName ?? 'Creator';
 
   Future<void> _decide(BuildContext context, ApplicationStatus status) async {
     // The card may leave the tab once decided, so keep the navigator's
@@ -64,7 +64,7 @@ class ApplicationCard extends StatelessWidget {
  title: 'Hire $_name?',
  message: 'You’ll pay the booking amount now to hire this creator at '
 '${money(application.offer.pricePaise)} plus the platform fee. '
-'Their name and handle are shared once paid.',
+'Their Instagram handle is shared once paid.',
  cancelLabel: 'Not now',
  confirmLabel: 'Continue to pay',
 );
